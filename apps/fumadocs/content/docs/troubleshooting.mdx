@@ -1,232 +1,373 @@
 ---
 title: Troubleshooting
-description: Common issues and solutions
+description: Fixes for sign-in, bot, overlay, timer and deploy problems, listed by the message or symptom you see. If nothing here helps, ask on Discord or open a GitHub issue.
 ---
 
-## Setup issues
+Find the message or symptom in the table, then follow its link. Messages are quoted the way
+DireWork and Twitch show them. This page covers a deployed instance; problems running
+DireWork on your own computer are under [Local development](#local-development).
+
+| Issue | Solution |
+| --- | --- |
+| Twitch shows **Invalid redirect URI** | [Fix the redirect URLs](#invalid-redirect-uri) |
+| "This DireWork already belongs to a different Twitch account." | [Sign in with the owner's account](#this-dirework-already-belongs-to-a-different-twitch-account) |
+| "Twitch sign-in didn't complete.", or sign-in loops back to the start | [Check the addresses](#sign-in-doesnt-complete) |
+| "Your sign-in expired" on an open dashboard | [Reload and sign in](#your-sign-in-expired) |
+| "Can't reach the DireWork API. Check your connection and try again." | [Find out what's down](#cant-reach-the-dirework-api) |
+| HTTP 429, "Too many requests" | [Close extra tabs and sources](#too-many-requests-429) |
+| "New version — Reload" in the dashboard footer | Click it: a new deploy is live and this tab still runs the old one. |
+| "Sign in before connecting a bot account." or "Only this DireWork's owner can connect a bot account." | [Sign in as the owner first](#bot-account-wont-connect) |
+| "Couldn't connect the bot account. … Try again." | [Match the reason](#bot-account-wont-connect) |
+| The bot doesn't answer commands | [Run through the checklist](#the-bot-doesnt-answer) |
+| Tab title **DireWork bot · Standby**, or the dock says **The bot is running somewhere else** | [One bot page at a time](#standby) |
+| **Action needed**: "Bot page URL reset", "Bot login expired" or "Invalid bot page URL" | [Fix what stopped the bot](#action-needed) |
+| Tab title **DireWork bot · Bot not connected**, or the dock says "Connect a bot account in Dashboard → Bot. This dock goes live on its own." | [Connect a bot account](#bot-not-connected) |
+| Tab title **DireWork bot · Refreshing login** or **Offline**, or the dock's **Last error** says "couldn't reach DireWork — retrying in …" | [Wait, then reconnect](#refreshing-login-or-offline) |
+| Commands run but nothing appears in chat (**Chat error**) | [Twitch refused the reply](#chat-error) |
+| Some viewers' commands get no reply | [See when the bot stays silent](#some-commands-get-no-reply) |
+| An overlay is blank in OBS | [Check the URL and the API](#overlay-is-blank) |
+| An overlay doesn't update | [Refresh the source](#overlay-doesnt-update) |
+| An overlay has a background | [Clear the custom CSS](#overlay-has-a-background) |
+| Finished tasks disappeared | [Expected after 24 hours](#finished-tasks-disappeared) |
+| The timer sits at 0:00 | [Something has to be watching](#timer-sits-at-000) |
+| The timer only counts down 5 seconds | [That's the starting phase](#timer-only-counts-down-5-seconds) |
+| Timer settings won't change or save | [Stop the timer first](#timer-settings-wont-change) |
+| Deploy fails with `[CloudflareStateStore] The token is invalid` | [Use the shared state token](#cloudflarestatestore-the-token-is-invalid) |
+| A Deploy to Cloudflare build fails | [Button path problems](#deploy-to-cloudflare-button) |
+
+## Sign-in
+
+### Invalid redirect URI
+
+Twitch shows this when the address DireWork sends you back to isn't one of your Twitch app's
+**OAuth Redirect URLs**. Open your app in the [Twitch developer console](https://dev.twitch.tv/console/apps)
+and add both URLs exactly, with no trailing slash:
+
+<Tabs items={["Production", "Local"]}>
+  <Tab value="Production">
+    ```text
+    https://dirework.<your-subdomain>.workers.dev/api/auth/callback/twitch
+    https://dirework.<your-subdomain>.workers.dev/api/bot/callback/twitch
+    ```
+
+    Use your web address (`dirework.…`), never the API's (`dirework-api.…`). With a custom
+    domain, use that domain.
+  </Tab>
+  <Tab value="Local">
+    ```text
+    http://localhost:3001/api/auth/callback/twitch
+    http://localhost:3001/api/bot/callback/twitch
+    ```
+  </Tab>
+</Tabs>
+
+[Twitch app](/docs/twitch-oauth) walks through the whole app setup.
+
+### "This DireWork already belongs to a different Twitch account"
+
+The first Twitch account to sign in owns the instance, and every other account is refused.
+Sign in with the account that claimed it. If that isn't yours, follow
+[Recovering an instance someone else claimed](/docs/deployment#recovering-an-instance-someone-else-claimed).
+
+### Sign-in doesn't complete
+
+"Twitch sign-in didn't complete." means Twitch sent you back without finishing. A sign-in that
+loops back to the start is usually the same problem:
+
+- `BETTER_AUTH_URL` and `CORS_ORIGIN` must both equal the address in your browser exactly:
+  `https`, host, no trailing slash. See [Environment variables](/docs/environment-variables).
+- The Twitch redirect URLs must use that same address ([above](#invalid-redirect-uri)).
+- Your Twitch app's **Client Type** must be **Confidential**.
+
+### "Your sign-in expired"
+
+The dashboard's sign-in ended while the page was open: you signed out in another tab, the
+session was revoked, or a Cloudflare Access session in front of the dashboard ran out. The
+dashboard stops refreshing, so the timer and task list it shows stop updating. Click
+**Reload** on the message and sign in again. OBS overlays and the bot page don't use this
+sign-in and keep working.
+
+### "Can't reach the DireWork API"
+
+The dashboard shows "Can't reach the DireWork API. Check your connection and try again." when
+a request gets no answer DireWork recognises. Open
+`https://dirework-api.<your-subdomain>.workers.dev/ready` in the same browser:
+
+- **It doesn't load:** your connection, or a filter on your network, is blocking it.
+- **It answers `"db":"unreachable"`:** the database is down. Check
+  [Cloudflare's status page](https://www.cloudflarestatus.com) and try again later.
+- **It answers `"status":"ready"`:** the dashboard was probably
+  [rate limited](#too-many-requests-429), or your account used its free daily requests
+  (they reset at 00:00 UTC; see [Free plan limits](/docs/deployment/free-plan-limits)).
+
+### Too many requests (429)
+
+The API rate-limits each client: dashboard traffic by your signed-in session, everything
+else by IP address. One streamer stays far below the limits, so repeated 429s mean too many
+copies of something are polling:
+
+- **More than one dashboard tab in the foreground.** Close the extras; hidden tabs stop
+  polling on their own.
+- **Many overlay sources behind one IP address.** Each open overlay polls every 5 seconds, and
+  every scene and every PC on your network shares one allowance. Remove duplicate sources, and
+  turn on **Shutdown source when not visible** so hidden scenes stop polling.
+
+## Bot
+
+### Bot account won't connect
+
+"Sign in before connecting a bot account." means your DireWork session ended, or you opened
+the connect link in another browser. Sign in as the streamer, then click **Connect bot
+account** again. "Only this DireWork's owner can connect a bot account." means you're signed
+in with a Twitch account that doesn't own this instance: sign out, sign in as the owner and
+retry.
+
+A toast that starts "Couldn't connect the bot account." names the reason:
+
+| Reason in the toast | What to do |
+| --- | --- |
+| "Twitch authorization was cancelled." | Try again and click **Authorize** on Twitch. |
+| "Twitch refused the authorization request. Check the app's Client ID and redirect URL." or "Twitch rejected the token exchange. Check the app's redirect URL." | Check `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET`, and that `/api/bot/callback/twitch` is a [redirect URL](#invalid-redirect-uri). |
+| "The OAuth request expired.", "The OAuth state was invalid." or "Your session expired or changed during sign-in." | Start again from **Bot settings**, in the same browser, and finish within a few minutes. |
+| "Twitch's token service didn't respond." or "Twitch's user service didn't respond." | Twitch had a hiccup; try again. |
+| "The bot account couldn't be saved." | Check the API's `/ready` address ([above](#cant-reach-the-dirework-api)), then try again. |
+
+On Twitch, sign in with the account you want the bot to use. A separate bot account is
+recommended; your own account works too, but the replies then come from you.
+
+### The bot doesn't answer
+
+The bot listens only while one bot page is open. Check, in order:
+
+1. **Is a bot page open?** Copy the **Widget URL** or **Dock URL** from **Bot settings** and
+   keep it open in OBS, Moblin or a pinned tab ([Bot account and page](/docs/bot)). The
+   dashboard's bot chip says **Bot connected** while one runs, and **Bot offline** a few
+   minutes after the last one closes. A closed OBS dock doesn't count as open.
+2. **Is a bot account connected?** The **Bot account** card on **Bot settings** says so.
+3. **Was the bot page URL reset?** A reset kills every copied widget and dock URL. Copy the new
+   one into your OBS source, Moblin widget, dock or tab.
+4. **Is the bot muted?** The dock and the tab title say **Muted**. Turn off **Mute bot** in
+   **Bot settings → Overview**, or have a mod send `!unmute`.
+5. **Is that command switched off, or that viewer blocked?** See
+   [when the bot stays silent](/docs/chat-commands#when-the-bot-stays-silent).
+
+### Standby
+
+Only one bot page joins chat at a time. Any other copy stands by: its tab title is
+**DireWork bot · Standby**, and the dock says **The bot is running somewhere else**. Click
+**Take over** in that dock to move the bot there; the other page stands by within 2 minutes,
+or at once the next time it relays a command.
+
+A standby page takes over on its own when the running page goes away: within 2 minutes when
+that page was closed normally, and up to about 7 minutes when it crashed or lost its
+connection. Each open page checks in every 2 minutes, so close copies you don't need.
+
+### Action needed
+
+The dock shows **Action needed** with one of three headings, and the widget's tab title reads
+**DireWork bot · Action needed**:
+
+| Heading | Cause | Fix |
+| --- | --- | --- |
+| **Bot page URL reset** | The bot page URL was reset on **Bot settings**. | Copy the new URL into your OBS source, dock or tab. |
+| **Bot login expired** | Twitch no longer accepts the bot account's login (password change, or DireWork removed from its Twitch connections). | [Reconnect the bot account](/docs/bot#connect-the-bot-account) (**Disconnect** on the **Bot account** card, then **Connect bot account**), then refresh the bot page (OBS: right-click the dock → **Refresh**). |
+| **Invalid bot page URL** | The URL is mistyped or cut short. | Copy the current URL from **Bot settings**. |
+
+### Bot not connected
+
+The bot page found no connected bot account. Its tab title reads **DireWork bot · Bot not
+connected**, and the dock says "Connect a bot account in Dashboard → Bot. This dock goes live on
+its own." Connect the bot account on **Bot settings**; the open page checks every minute and goes
+live on its own.
+
+### Refreshing login or Offline
+
+- **Refreshing login:** Twitch turned down the bot's chat login and the page is fetching a
+  fresh one. It usually clears in seconds. If Twitch keeps refusing, the page stops with
+  [Bot login expired](#action-needed).
+- **"couldn't reach DireWork — retrying in …":** the page can't reach the API. It retries on
+  its own, waiting longer each time, up to 5 minutes. Check the API's `/ready` address
+  ([above](#cant-reach-the-dirework-api)).
+- **Offline:** the chat connection is closed, usually only for a moment while the page
+  switches state.
+
+If any of them lasts, click **Reconnect** in the dock or reload the page.
+
+### Chat error
+
+The bot ran the command but Twitch refused its reply. The dock's light turns amber, its
+header (and the widget's tab title) reads **Chat error**, and the reason shows under **Last
+error**. Common reasons: the bot account is banned or timed out in your channel, or the
+channel is in slow, followers-only or subscribers-only mode. Making the bot a mod
+(`/mod YourBot`) gets its replies past those chat modes.
+
+### Some commands get no reply
+
+That's usually on purpose: the bot is muted, the viewer is blocked or sent more than 6
+commands in 30 seconds, the command's group is switched off, or the line came from a Shared
+Chat partner. [When the bot stays silent](/docs/chat-commands#when-the-bot-stays-silent) lists
+every case.
+
+## Overlays
+
+### Overlay is blank
+
+- **Copy the URL again** from **OBS sources** on the dashboard (the **Timer** or **Tasks**
+  tab). An overlay whose URL was reset shows nothing at all.
+- **Open the URL in a browser.** A tab titled **Page not found** means the URL is cut short or
+  mistyped.
+- **Check that the PC running OBS can reach `dirework-api.<your-subdomain>.workers.dev`.**
+  Overlays load their data from the API's address directly.
+- **Use OBS 31 or newer.** OBS 28–30 is untested, and OBS 27.1's browser source can't run
+  DireWork.
+
+While idle, the timer overlay shows a full preview (your focus length and a full ring), so a
+blank timer is never the idle state.
+
+### Overlay doesn't update
+
+Overlays check for changes every 5 seconds, so a short delay after a change is normal; the
+countdown itself ticks locally. If an overlay stays stale, open the source's **Properties**
+in OBS and click **Refresh cache of current page**. After you update DireWork, each overlay
+reloads itself once; the timer waits until no countdown is running.
+
+### Overlay has a background
+
+The overlays are transparent. In the browser source's properties, make sure **Custom CSS**
+doesn't set a background; OBS's default is fine.
+
+### Finished tasks disappeared
+
+Done tasks are deleted about **24 hours** after they were finished. The cleanup runs when a
+task is added or finished, or the timer is started or reset. The list and overlay also show
+only the **50** most recently finished tasks, while the `done/total` counter still counts
+every one. Both keep each poll small enough for the free plan; see
+[D1 rows read](/docs/deployment/free-plan-limits#d1-rows-read).
+
+## Timer
+
+### Timer sits at 0:00
+
+The timer only moves on when something asks for it: an open timer overlay (every 5 seconds),
+an open dashboard, or a chat command. Nothing runs between requests, so keep the timer
+overlay live in OBS, or the dashboard open, while a session runs. If it is stuck anyway, click
+**Stop timer** (the square button), confirm, and start a new session.
+
+### Timer only counts down 5 seconds
+
+That's the starting phase, a fixed 5-second countdown before the first focus block. The timer
+then moves into focus on its own. The starting phase can't be changed, and there is no break
+after the last focus block.
+
+### Timer settings won't change
+
+The durations sit in the **Edit session settings** group under the timer, collapsed by
+default. They are locked while a session runs (**Locked**, "Stop the timer to change these."):
+stop the timer first. Each field saves when you leave it, and a "Timer settings saved" toast
+confirms it. A new length applies from the next **Start**.
+
+| Field | Range |
+| --- | --- |
+| Focus | 1–120 min |
+| Break | 1–60 min |
+| Long break | 1–60 min |
+| Every | 2–20 pomos |
+| Pomos | 1–99 |
+
+A value outside its range snaps to the nearest end when you leave the field.
+
+## Deploy
+
+### `[CloudflareStateStore] The token is invalid`
+
+A GitHub Actions deploy keeps Alchemy's state in a Worker named `alchemy-state` on your
+Cloudflare account, and every Alchemy app on that account shares it. This error means the
+Worker already exists with a different `ALCHEMY_STATE_TOKEN`. If another Alchemy app deploys
+to the same account, set this repository's `ALCHEMY_STATE_TOKEN` secret to that app's token
+and re-run the deploy. [The alchemy-state Worker](/docs/deployment/github-actions#the-alchemy-state-worker)
+explains the setup.
+
+<Callout type="error" title="Don't reach for force_state_token first">
+  Running **Deploy** manually with `force_state_token` checked overwrites the Worker's token
+  with yours, and every other app that shares it then fails the same way. Use it for one run,
+  only when the Worker is yours alone and its token is lost.
+</Callout>
+
+### Deploy to Cloudflare button
+
+[If the build fails](/docs/deployment/one-click#if-the-build-fails) on the button's page lists
+each failure. The common ones:
+
+- **Migrations fail with an authentication or permission error.** The build token lacks D1
+  access. In Cloudflare, open **My Profile → API Tokens**, edit the token Workers Builds
+  created, add **Account → D1 → Edit**, then retry the build.
+- **Only `dirework-api` was deployed, with no web app.** The deploy command isn't
+  `bun run deploy`. Fix it, and check the build command is `bun run build`, under the Worker's
+  **Settings → Build**, then retry.
+- **A push to another branch started a build.** Turn off builds for non-production branches
+  under **Settings → Build → Branch control**; DireWork deploys only from `main`.
+
+## Local development
+
+These only affect DireWork running on your own computer ([Try DireWork locally](/docs/getting-started)).
 
 ### `bun install` fails
 
-Make sure you have **Bun** installed and you're on **Node.js v22+**:
+You need Bun 1.3 or newer and Node.js 22 or newer:
 
 ```bash
-bun --version    # Should be 1.3 or newer
-node --version   # Should be v22 or higher
+bun --version
+node --version
 ```
 
-Don't have Bun yet? Install it from [bun.sh](https://bun.sh). Update Node.js via
+Install Bun from [bun.sh](https://bun.sh), and update Node.js with
 [nvm](https://github.com/nvm-sh/nvm) or the [official installer](https://nodejs.org/).
 
 ### `bun run dev` fails or nothing loads
 
-- **Missing `.env` file:** Make sure you copied `.env.example` to `packages/infra/.env`
-  and filled in your Twitch keys and `BETTER_AUTH_SECRET`. See [Getting started](/docs/getting-started).
-- **Slow first start:** The first run creates the local database and compiles the apps.
-  Give it a minute — later starts are much faster.
-- **Port already in use:** DireWork uses port **3000** (API), **3001** (web app), and
-  **4000** (docs). See [Port already in use](#port-already-in-use) below.
+- **No `.env` file:** run `cp packages/infra/.env.example packages/infra/.env` and fill in
+  your Twitch keys and `BETTER_AUTH_SECRET`.
+- **The first start is slow:** it creates the local database and compiles the apps. Later
+  starts are much faster.
 - **"Cannot deserialize secret" or a decryption error:** local dev encrypts its saved state
-  with `ALCHEMY_PASSWORD` when you set one, and with a fixed local password when you
-  don't. If you add, change or remove `ALCHEMY_PASSWORD`, the state saved under the old
-  one can't be read. Delete `packages/infra/.alchemy` (local state only; your deployed
-  instance is not affected) and run `bun run dev` again.
-
-## Authentication issues
-
-### "Invalid redirect URI" from Twitch
-
-Your Twitch application's redirect URLs don't match the ones DireWork is using. Make sure you've added both URLs in the [Twitch Developer Console](https://dev.twitch.tv/console/apps):
-
-```
-http://localhost:3001/api/auth/callback/twitch
-http://localhost:3001/api/bot/callback/twitch
-```
-
-For production, add the same two paths on your workers.dev domain
-(`https://dirework.<your-subdomain>.workers.dev/...`). See [Twitch integration setup](/docs/twitch-oauth) for details.
-
-### Can't sign in / redirects back to login
-
-- Check that `BETTER_AUTH_URL` matches the URL you're accessing the app from **exactly** —
-  protocol, host, and port (e.g., `http://localhost:3001` locally,
-  `https://dirework.<your-subdomain>.workers.dev` in production).
-- Check that `CORS_ORIGIN` matches as well.
-- Your Twitch redirect URLs must be on that same origin — a mismatch sends you in a loop.
-- Make sure your Twitch application's **Client Type** is set to **Confidential**.
-
-### "Your sign-in expired" on an open dashboard
-
-The dashboard's sign-in ended while the page was open: you signed out in another tab, the
-session was revoked, or the Cloudflare Access session in front of the dashboard ran out. The
-dashboard stops refreshing so it doesn't spend requests that can only be refused, and the
-timer and task list it shows stop updating. Click **Reload** on the message (or reload the
-page) and sign in again. Your OBS overlays and the bot page don't use this sign-in, so they
-keep working the whole time.
-
-### "This DireWork already belongs to a different Twitch account"
-
-The instance was already claimed — the first Twitch account to sign in owns it, and every
-other account is refused. Sign in with that account. If it isn't yours (someone signed in
-before you after the first deploy), follow [Recovering an instance someone else
-claimed](/docs/deployment#recovering-an-instance-someone-else-claimed).
-
-### Bot account won't connect
-
-- **"Sign in before connecting a bot account"** on the home page means your DireWork
-  session expired (or the connect link was opened in another browser). Sign in as the
-  streamer, then click **Connect bot account** again.
-- **"Only this DireWork's owner can connect a bot account"** means the browser is signed in
-  with a Twitch account that doesn't own this instance. Sign out, sign in as the owner, retry.
-
-- When connecting the bot, sign in to Twitch with the account you want the bot to use. A **separate** bot account is recommended; your own streamer account also works, but replies will come from you.
-- Make sure the second redirect URL (`/api/bot/callback/twitch`) is registered in your Twitch application.
-
-## Overlay issues
-
-### Overlay shows a blank page
-
-- OBS 31+ is recommended. OBS 28–30 is untested; OBS 27.1's Chromium 75-era
-  browser source can't run DireWork's bundles.
-- While idle, the timer overlay shows a full preview (your work length and a full ring), not a blank page. If it stays blank, the URL or token is probably wrong (for example, it was regenerated) or the overlay cannot reach the API.
-- Check that the overlay URL is correct. Copy it again from **OBS sources** on the dashboard (the **Timer** or **Tasks** tab).
-- Treat overlay URLs as bearer credentials. If one was exposed, reset it and update OBS.
-- Try opening the overlay URL directly in your browser to see if it loads. If the page stays blank and the tab title reads **Page not found**, the URL is cut short or mistyped (for example, the token at the end is missing).
-
-### Overlay not updating in OBS
-
-- Overlays check for changes every **few seconds** — a short delay after adding a
-  task or starting the timer is normal. The timer countdown itself ticks smoothly on the
-  overlay, so it never looks laggy.
-- **Did you regenerate the overlay token?** Regenerating kills the old URL — re-copy the
-  fresh URL from the dashboard and paste it into your OBS browser source.
-- OBS browser sources cache aggressively. Right-click the source and click **Refresh cache of current page**.
-- Make sure **"Shutdown source when not visible"** is checked in the browser source settings so it reloads when you switch scenes.
-
-### Completed tasks disappeared from the task list
-
-That's the automatic cleanup: done tasks are deleted about **24 hours** after they were
-completed (it runs when a task is added or completed, or the timer is started or reset).
-The list and overlay also show only the **50 most recently completed** tasks — the
-`done/total` counter still counts every done task. Both keep each poll's database reads
-small enough for the D1 free tier; see [D1 rows read](/docs/deployment#d1-rows-read).
-
-### "Too many requests" (HTTP 429)
-
-The API rate-limits each client: by your signed-in session for dashboard traffic, and by
-IP address for everything else. A single streamer stays far below the limits, so repeated
-429s on the dashboard usually mean several dashboard tabs are polling at once (close the
-extras) — or, after an upgrade, that the deploy is missing `PROXY_SECRET`, in which case
-the deploy fails validation; add the secret (see [Deployment](/docs/deployment)) and
-redeploy.
-
-### Overlay has a white/colored background in OBS
-
-The overlays are designed to be transparent. In OBS browser source settings, make sure **Custom CSS** is not overriding the background. The default CSS should be fine — just leave it empty or at the OBS default.
-
-## Timer issues
-
-### Timer stuck at 0:00 / not transitioning
-
-The timer only moves forward while something is watching it — an open timer overlay in
-OBS (which checks in every few seconds), an open dashboard, or an incoming chat command.
-There is no always-on server, so *something* has to be watching for the timer to advance.
-
-- Keep a timer overlay live in OBS (or the dashboard open) while the timer is running — either one nudges it forward
-- If the timer is genuinely stuck, try clicking **Stop** (square button) and starting a new session
-
-### Timer starts but only counts down 5 seconds
-
-This is the **starting phase** — a 5-second countdown before Focus begins. After the countdown reaches 0, the timer automatically moves into the Focus phase (25 minutes by default). If it doesn't, see the issue above.
-
-### Timer settings not saving
-
-Timer duration settings (Focus, Break, Long break, interval, pomos) are saved when you click out of the input field. Make sure to:
-
-1. Change the value in the input
-2. Click somewhere else or tab out of the field
-3. Wait for the "Timer settings saved" toast
-
-Settings are only editable when the timer is idle or finished. They're disabled during an active session.
-
-### Timer doesn't use my configured duration
-
-If you changed the work duration (e.g. to 50 minutes) but the timer still uses 25 minutes:
-
-- Make sure you saved the setting (click out of the input field)
-- Stop any running timer session with the stop button
-- Start a new session — the timer reads durations from the database when starting
-
-## Chat bot issues
-
-### Bot not responding to commands
-
-The bot only listens to chat **while its bot page is open** somewhere. Run through this list:
-
-- **Is a bot page open?** Copy the **Widget URL** or **Dock URL** from **Dashboard → Bot**
-  and [keep it open](/docs/twitch-oauth#where-to-keep-the-bot-page): the widget in an OBS
-  browser source or a Moblin widget, or the dock in an OBS custom browser dock or one pinned
-  browser tab. The widget is blank on purpose; its tab title (or the dock) shows whether it's
-  connected, and the dashboard's bot chip says **Bot connected** while one is running (it
-  turns **Bot offline** a few minutes after the last one closes). If no copy is open, the
-  bot hears nothing. A **closed** OBS dock counts as not open — tab it behind another dock
-  instead of closing it.
-- **Is it running somewhere else?** Only one bot page joins chat at a time. Any other copy
-  you open stands by: its tab title says **Standby** and the dock says **The bot is running
-  somewhere else**. Click **Take over** in that dock to move the bot there (the other page
-  stands by within 2 minutes, or at once the next time it relays a command). A standby page
-  takes over on its own once the running page closes, at most about 5 minutes later. Each
-  open page checks in every 2 minutes (one Worker request), so close copies you don't need.
-- **Was the bot token regenerated?** Regenerating the token kills any previously copied
-  widget and dock URL (they share one token). Re-copy the fresh URL from **Dashboard → Bot**
-  and update your OBS source, Moblin widget, dock or pinned tab. Treat this URL as a bearer credential and never post it publicly.
-- **Is a bot account connected?** Check the **Bot account** card —
-  [connect a bot account](/docs/twitch-oauth#step-5-connect-the-bot-account) if it isn't.
-- **Is the bot muted?** A muted bot ignores every command and posts nothing; the dock (and
-  the widget's tab title) says **Muted** and **Dashboard → Bot** shows the **Mute bot** switch on. Flip the switch off,
-  or have a mod send `!unmute`.
-- **Is that viewer blocked?** Blocked viewers get no reply at all. Check the **Blocked
-  viewers** list in the **Moderation** card on **Dashboard → Bot**.
-
-### Commands work but messages aren't sent
-
-- The bot account needs the `chat:read` and `chat:edit` scopes (the IRC connection the bot page uses requires them). If you connected the bot before these scopes were required, disconnect and reconnect it.
-- Check that the bot account isn't banned or timed out in your channel. When Twitch refuses a
-  reply (ban, timeout, slow mode, followers-only, subscribers-only), the dock's LED turns
-  amber, its header reads **Chat error** (so does the widget's tab title), and the reason
-  shows under **Last error**.
-
-## Development issues
-
-### TypeScript errors after pulling changes
-
-Check types:
-
-```bash
-bun run check-types
-```
-
-### Changes to Drizzle schema not reflected
-
-After modifying the schema files in `packages/db/src/schema/`, generate a migration:
-
-```bash
-bun run db:generate
-```
-
-Migrations are applied to the local database automatically the next time you run
-`bun run dev` (and to production on deploy).
+  with `ALCHEMY_PASSWORD` when you set one, and a fixed local password when you don't.
+  Adding, changing or removing `ALCHEMY_PASSWORD` makes the old state unreadable. Delete
+  `packages/infra/.alchemy` (local state only; a deployed instance is not affected) and run
+  `bun run dev` again.
 
 ### Port already in use
 
-The API runs on port 3000, the web app on 3001, and the docs on 4000. If one of these ports is taken:
+The API uses port 3000, the web app 3001 and the docs 4000. Find what holds a port with
+`lsof -i :3001`, then stop that process.
 
-- Find what's using the port: `lsof -i :3001`
-- Kill that process, or change the port in the respective app's dev configuration.
+### TypeScript errors after pulling changes
+
+Run `bun install`, then `bun run check-types` to see the errors.
+
+### Schema changes don't show up
+
+After editing `packages/db/src/schema/`, run `bun run db:generate` to create a migration.
+`bun run dev` applies it to the local database the next time it starts.
 
 ## Still stuck?
 
-If your issue isn't covered here:
+<Cards>
+  <Card
+    title="Ask on Discord"
+    description="Questions about setup, OBS or the bot."
+    href="https://mrdwolf.net/discord"
+  />
+  <Card
+    title="GitHub issues"
+    description="Search known bugs, or open one with the steps and the exact message you see."
+    href="https://github.com/mrdemonwolf/dirework/issues"
+  />
+</Cards>
 
-- Check the [GitHub Issues](https://github.com/mrdemonwolf/dirework/issues) for known bugs
-- Open a new issue with details about your environment and the error you're seeing
-- Join the [Discord](https://mrdwolf.net/discord) for community help
+Never post a bot page URL, an overlay URL or a secret in a public issue or chat: they work
+like passwords.
+
+## Reporting a vulnerability
+
+Don't open a public issue for a security problem. Report it privately as the
+[security policy](https://github.com/mrdemonwolf/dirework/blob/main/SECURITY.md) describes.

@@ -1,337 +1,143 @@
 ---
-title: Twitch integration setup
-description: Create a Twitch application, sign in, and connect your bot account
+title: Twitch app
+description: Register one Twitch application for your instance, add its two redirect URLs, and give your deploy its Client ID and Client Secret.
 ---
 
-This guide walks you through every step of setting up Twitch integration for DireWork — from creating the Twitch application to connecting your bot account.
+import { Step, Steps } from "fumadocs-ui/components/steps";
+import { Tab, Tabs } from "fumadocs-ui/components/tabs";
 
-## Overview
+DireWork signs people in through a Twitch application that you register, so you need one
+before you deploy. The same app serves both Twitch sign-ins: yours, which claims the
+instance and opens the dashboard, and the bot account's, which lets the bot read and send
+chat. Every deploy path reads the same two keys from it, the **Client ID** and the
+**Client Secret**.
 
-DireWork uses Twitch OAuth for two things:
+## Create the application
 
-1. **Streamer login** — You sign in with your main Twitch account
-2. **Bot account** — A separate Twitch account that reads and sends chat messages
-
-Both use the **same** Twitch application, but different redirect URLs.
-
----
-
-## Step 1: Create a Twitch application
-
-1. Go to the [Twitch Developer Console](https://dev.twitch.tv/console)
-2. Log in with your **main Twitch account** (the streamer account)
-3. Click **Applications** in the left sidebar
-4. Click **Register Your Application**
-
-<Callout>
-  Twitch only lets accounts with **two-factor authentication** register applications. If
-  the console asks you to enable it, turn it on under Twitch **Settings → Security and
-  Privacy**, then come back.
-</Callout>
-
-### Fill in the application details
+<Steps>
+<Step>
+Open the [Twitch Developer Console](https://dev.twitch.tv/console/apps) and log in with
+your streamer account.
+</Step>
+<Step>
+Click **Register Your Application** and fill in the form:
 
 | Field | Value |
 | --- | --- |
-| **Name** | `DireWork` (or any name you want) |
-| **OAuth Redirect URLs** | See below |
-| **Category** | Broadcasting Suite |
-| **Client Type** | Confidential |
+| **Name** | Any name, such as `DireWork`. Twitch shows it on the sign-in screen. |
+| **OAuth Redirect URLs** | The two URLs under [Redirect URLs](#redirect-urls) |
+| **Category** | **Broadcasting Suite** |
+| **Client Type** | **Confidential** |
+</Step>
+<Step>
+Click **Create**.
+</Step>
+</Steps>
 
-### Add redirect URLs
+<Callout type="info" title="Two-factor authentication comes first">
+  Twitch lets only accounts with two-factor authentication register applications. If the
+  console asks for it, turn it on under Twitch **Settings → Security and Privacy**, then
+  come back.
+</Callout>
 
-You need to add **two** redirect URLs. Click the **+ Add** button for each:
+## Redirect URLs
 
-**For local development:**
-```
-http://localhost:3001/api/auth/callback/twitch
-http://localhost:3001/api/bot/callback/twitch
-```
+The app needs two redirect URLs, both on your instance's web address (the `dirework`
+Worker, not `dirework-api`): one for your sign-in and one for connecting the bot. Click
+**Add** once for each. One app can hold the production and the local URLs side by side.
 
-**For production** (add these too if you plan to deploy — swap in your workers.dev subdomain):
-```
+<Tabs items={["Production", "Local"]}>
+<Tab value="Production">
+
+```text title="Production redirect URLs"
 https://dirework.<your-subdomain>.workers.dev/api/auth/callback/twitch
 https://dirework.<your-subdomain>.workers.dev/api/bot/callback/twitch
 ```
 
-<Callout type="warn">
-  The redirect URLs must match **exactly** — including the protocol (`http` vs `https`), port number, and path. A mismatch will cause "Invalid redirect URI" errors.
-</Callout>
+`<your-subdomain>` is your Cloudflare account's workers.dev subdomain (Cloudflare dashboard →
+**Workers & Pages** → **Subdomain** in the account details panel). On a custom domain, use
+that origin instead: it is the value of `BETTER_AUTH_URL`.
 
-5. Click **Create**
+</Tab>
+<Tab value="Local">
 
-### Copy your credentials
-
-After creating the app:
-
-1. You'll see the **Client ID** on the application page — copy it
-2. Click **New Secret** to generate a **Client Secret**
-3. **Copy the secret immediately** — it's only shown once
-
-<Callout type="warn">
-  If you lose the client secret, you'll need to generate a new one by clicking **New Secret** again. This will invalidate the old secret.
-</Callout>
-
----
-
-## Step 2: Configure environment variables
-
-Create or edit your `packages/infra/.env` file (copy it from `.env.example` if you
-haven't yet) and add the Twitch credentials:
-
-```bash
-# Twitch OAuth (from dev.twitch.tv)
-TWITCH_CLIENT_ID="paste_your_client_id_here"
-TWITCH_CLIENT_SECRET="paste_your_client_secret_here"
+```text title="Local redirect URLs"
+http://localhost:3001/api/auth/callback/twitch
+http://localhost:3001/api/bot/callback/twitch
 ```
 
-Your complete `.env` should look like this:
+These are for `bun run dev`. See [Try DireWork locally](/docs/getting-started).
 
-```bash
-# Better Auth
-BETTER_AUTH_SECRET="generate-a-random-32-character-string"
-BETTER_AUTH_URL="http://localhost:3001"
-CORS_ORIGIN="http://localhost:3001"
+</Tab>
+</Tabs>
 
-# Twitch OAuth
-TWITCH_CLIENT_ID="abc123def456..."
-TWITCH_CLIENT_SECRET="xyz789..."
-```
-
-Generate a strong secret with:
-
-```bash
-openssl rand -base64 32
-```
-
-<Callout>
-  `BETTER_AUTH_URL` must match the origin you used in your Twitch redirect URLs. For local dev, that's `http://localhost:3001`.
+<Callout type="warn" title="The URLs must match exactly">
+  Twitch compares the protocol, host, port and path character for character. `http` instead
+  of `https`, a missing port or a trailing slash makes Twitch refuse the sign-in with
+  "Invalid redirect URI".
 </Callout>
 
----
+## Client ID and secret
 
-## Step 3: Sign in
+1. On the console's **Applications** page, click **Manage** next to your app.
+2. Copy the **Client ID**.
+3. Click **New Secret** and copy the **Client Secret** right away: Twitch shows it once.
 
-1. Start the app with `bun run dev`
-2. Open [http://localhost:3001](http://localhost:3001)
-3. On a fresh install you'll land on the **setup screen** — click **Claim with Twitch**
-4. You'll be redirected to Twitch — authorize the app with your **streamer account**
-5. After authorizing, you'll land on the dashboard as the instance owner
+A new secret replaces the old one at once, so a deploy still using the old secret can't
+sign anyone in until you give it the new one. Treat the secret like a password.
 
-If sign-in fails, check:
-- Your `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` are correct
-- The redirect URL `http://localhost:3001/api/auth/callback/twitch` is in your Twitch app
-- `BETTER_AUTH_URL` is set to `http://localhost:3001`
+## Where the keys go
 
----
+<Tabs items={["Deploy button", "GitHub Actions", "Local"]}>
+<Tab value="Deploy button">
 
-## Step 4: Create a bot account on Twitch
+Paste them into the `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` fields on
+Cloudflare's deploy page. They are stored as secrets on the `dirework-api` Worker; to change
+them later, open that Worker's **Settings → Variables and Secrets**. See
+[Deploy to Cloudflare button](/docs/deployment/one-click).
 
-The bot account is the Twitch account that sends messages in your chat. A **separate bot account** is recommended. Using your own streamer account also works, but every bot reply will then come from you.
+</Tab>
+<Tab value="GitHub Actions">
 
-### Create the bot account
+Add them as Actions secrets named `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` (repository
+**Settings → Secrets and variables → Actions → New repository secret**). The next deploy
+hands them to the api Worker. See [Deploy with GitHub Actions](/docs/deployment/github-actions).
 
-1. Open a **private/incognito browser window** (so you don't get logged out of your main account)
-2. Go to [twitch.tv](https://www.twitch.tv)
-3. Click **Sign Up** and create a new account
-   - Choose a name like `YourNameBot` or `DireWorkBot`
-   - You'll need a different email address
-4. Complete the account setup (verify email, etc.)
+</Tab>
+<Tab value="Local">
 
-<Callout>
-  Twitch allows multiple accounts. The bot account is just a regular Twitch account that DireWork uses to send chat messages.
-</Callout>
+Copy the template, then set three values in `packages/infra/.env`:
 
-### Make the bot a moderator (recommended)
-
-In your **main streamer account's** chat, type:
-
-```
-/mod YourBotUsername
+```bash title="Create the local env file"
+cp packages/infra/.env.example packages/infra/.env
 ```
 
-This prevents the bot from being rate-limited when sending messages.
+```bash title="packages/infra/.env (the three values you edit)"
+BETTER_AUTH_SECRET="paste-a-generated-secret"
+TWITCH_CLIENT_ID="your-client-id"
+TWITCH_CLIENT_SECRET="your-client-secret"
+```
 
----
+Generate `BETTER_AUTH_SECRET` with `openssl rand -base64 32`. The other lines already hold
+working local values. See [Try DireWork locally](/docs/getting-started#create-your-env-file) and the
+[Environment variables](/docs/environment-variables) reference.
 
-## Step 5: Connect the bot account
+</Tab>
+</Tabs>
 
-1. Go to **Bot settings** at [http://localhost:3001/dashboard/bot](http://localhost:3001/dashboard/bot) (the bot chip in the dashboard's header links there too)
-2. Find the **Bot account** card
-3. Click **Connect bot account**
-4. You'll be redirected to Twitch — **sign in with the bot account** (not your streamer account, unless you chose to use it as the bot)
-5. Authorize the app
-6. You'll be redirected back to Bot settings (`/dashboard/bot?bot=connected`) with a success message
+## OAuth scopes
 
-The bot will have `chat:read` and `chat:edit` permissions (plus the Helix chat scopes `user:read:chat` and `user:write:chat`) — enough to read messages and respond to commands — and `moderator:read:followers` for the follower check below.
+DireWork asks Twitch for these scopes itself during each sign-in; there is nothing to set
+in the app.
 
-<Callout>
-  **One more thing before the bot talks:** the bot runs in a token-gated browser page,
-  not on a server. Copy its URL from **Dashboard → Bot** and keep it open: the invisible
-  widget in an OBS browser source or a Moblin widget, or the dock in an OBS custom browser
-  dock or a pinned tab. The bot listens to chat
-  only while that page is open. See [Chat commands](/docs/chat-commands) for the full
-  command list.
-</Callout>
-
-### Where to keep the bot page
-
-Pick one. The dashboard's **Set up streaming** card and the **Run the bot** card on
-**Dashboard → Bot** ask **How will you run the bot?** and show the URL for your pick
-(**Widget URL** or **Dock URL**) with its steps. Both carry the same secret token, so treat
-them like a stream key, and run one or the other: only one bot page joins chat at a time.
-Open a second copy and it stands by (tab title `DireWork bot · Standby`); the dock version
-shows **The bot is running somewhere else** with a **Take over** button that moves the bot
-to it. A standby page takes over on its own once the running page closes. While a page runs
-the bot, the dashboard's bot chip says **Bot connected**.
-
-| Option | URL | Notes |
+| Sign-in | Scope | What it's for |
 | --- | --- | --- |
-| **Widget** | `…/bot/<token>` | A blank, transparent page: nothing shows on stream, so it can sit on any scene at any size. Add it as an **OBS browser source** (untick **Shutdown source when not visible**) or a **Moblin** browser widget (keep it in a scene that stays loaded). Its browser tab title says the state, such as `DireWork bot · Connected`. |
-| **Dock / browser tab** | `…/bot/<token>?view=dock` | A narrow control panel styled like OBS's dark theme: status light, muted state, timer and bot buttons, last error, recent commands and a **Reconnect** button. **Mute bot** / **Unmute bot** and **Reconnect** stay pinned at the top, so they're reachable even in a short dock. Add it as an **OBS custom browser dock**, or open it in a browser tab and pin the tab. |
+| **You** (the streamer) | `openid` | Signs you in with your Twitch identity. DireWork asks for no email address and keeps none of your Twitch tokens. |
+| **Bot account** | `chat:read`, `chat:edit` | Read and send chat over Twitch IRC, the connection the bot page uses |
+| **Bot account** | `user:read:chat`, `user:write:chat` | Twitch's newer chat API. Unused today; requested so a later move to it needs no reconnect |
+| **Bot account** | `moderator:read:followers` | Check whether a viewer follows you, for **Who can add tasks → Followers**. Twitch answers only while the bot is a mod in your chat |
 
-Either page can stay open while you update DireWork. It picks up alias changes, and new
-commands from an update, within an hour; reload it (or refresh the OBS browser source) to
-use them right away.
-
-The widget never shows errors on stream. If the bot stops (the URL was reset, or Twitch no
-longer accepts the bot's login), the dock shows why, and **Dashboard → Bot** is where you fix
-it.
-
-OBS 31+ is recommended. OBS 28–30 is untested; OBS 27.1's Chromium 75-era
-browser source can't run DireWork's bundles.
-
-**Add the dock (Windows, macOS and Linux X11):**
-
-1. In OBS, open **Docks → Custom Browser Docks** (older versions: **View → Docks → Custom Browser Docks**).
-2. Give it a name such as `DireWork Bot`, paste the **Dock URL**, and click **Apply**.
-3. Drag the dock where you want it. If it's in the way, **tab it** behind another dock.
-
-<Callout type="warn">
-  **Don't close the dock.** Closing it (the X, or unticking it in the Docks menu) unloads
-  the page and stops the bot until you open the dock again. A dock tabbed behind another
-  one keeps running.
-</Callout>
-
-**Dock buttons.** Each button sends a chat command as you (the broadcaster), exactly as if
-you'd typed it, but the bot's reply shows in the dock instead of chat:
-
-| Button | Sends |
-| --- | --- |
-| **Start**, **Pause**, **Resume**, **Skip**, **Reset** | `!timer start`, `!timer pause`, `!timer resume`, `!timer skip`, `!timer reset` |
-| **Mute bot** / **Unmute bot** | `!mute` / `!unmute` |
-| **Clear done** | `!clear done` |
-
-- **Reset** and **Clear done** ask before they run.
-- The dock doesn't watch the timer, so all five timer buttons always show. A button that
-  doesn't apply right now gets the same answer a mod would in chat (for example, "not running").
-- While muted, only **Unmute bot** works: a muted bot ignores every other command.
-- The buttons turn on once the bot is connected. If a timer or task command is turned off in
-  **Dashboard → Bot**, its button sends but the bot has no reply.
-
-**Streaming from a phone?** Add the **Widget URL** as a browser widget in an app that draws
-web pages on the stream, such as Moblin (iOS 16.4+ / Safari 16.4+); the bot runs
-while that widget's scene is loaded. If
-your phone instead sends its feed to a PC or cloud OBS (SRT, RTMP) that goes live to Twitch,
-add the widget or the dock on that OBS. Apps with no browser widget that stream straight to
-Twitch can't keep the bot running.
-
-### OAuth scopes
-
-DireWork requests specific OAuth scopes for each connection type:
-
-| Connection | Scopes | Purpose |
-| --- | --- | --- |
-| **Streamer login** | `openid` | Authentication, profile info (no email) |
-| **Bot account** | `chat:read`, `chat:edit` | Read and send chat messages over IRC (the connection the bot page actually uses) |
-| **Bot account** | `user:read:chat`, `user:write:chat` | Helix chat API equivalents — reserved for a future move to Helix sends |
-| **Bot account** | `moderator:read:followers` | Check whether a viewer follows you, for **Who can add tasks → Followers**. Twitch answers only when the bot is a mod in your chat |
-
-<Callout>
-  You don't need to configure scopes manually — DireWork requests them automatically during the OAuth flow. The scopes are minimal by design: only what's needed for the bot to read and write chat messages.
-</Callout>
-
-<Callout type="warn">
-  **Connected your bot before `chat:read`/`chat:edit` were added?** Existing tokens don't
-  gain scopes automatically — disconnect the bot account and connect it again to pick up
-  the new scopes.
-</Callout>
-
-<Callout>
-  **Connected your bot before the follower check?** It keeps working exactly as before.
-  Only **Who can add tasks → Followers** needs the new permission: click **Reconnect the
-  bot** where Bot settings asks, or **Connect bot account** again with the same account.
-</Callout>
-
-### If connection fails
-
-Common issues:
-
-| Error | Solution |
-| --- | --- |
-| Token exchange failed | Check that `http://localhost:3001/api/bot/callback/twitch` is in your Twitch app's redirect URLs |
-| Redirected to home page | Make sure you're logged in to DireWork first |
-| No error but nothing happened | Check the browser console and server logs for details |
-| "Invalid redirect URI" on Twitch | The redirect URL in your Twitch app doesn't match exactly — check for trailing slashes, wrong port, or http vs https |
-
-<Callout type="warn">
-  The most common issue is a **redirect URL mismatch**. The URL `{BETTER_AUTH_URL}/api/bot/callback/twitch` must exactly match one of the redirect URLs in your Twitch Developer Console app.
-</Callout>
-
----
-
-## Step 6: Set up OBS overlays
-
-After signing in, your dashboard shows both overlay URLs in **OBS sources**, under the timer controls:
-
-1. Copy the **Timer overlay** URL
-2. In OBS, add a **Browser Source**
-3. Paste the overlay URL (it looks like `http://localhost:3001/overlay/t/YOUR_TOKEN`)
-4. Set width and height to `300` (the timer scales to fill the source; use 700 x 800 for the task list)
-5. Check **"Shutdown source when not visible"**
-6. Repeat with the **Tasks** tab's **Tasks overlay** URL
-
-See the [Overlays guide](/docs/overlays) for more details.
-
----
-
-## Redirect URLs reference
-
-| URL Pattern | Purpose | When it's used |
-| --- | --- | --- |
-| `{BETTER_AUTH_URL}/api/auth/callback/twitch` | Streamer login | When you sign in with Twitch |
-| `{BETTER_AUTH_URL}/api/bot/callback/twitch` | Bot account connection | When you click "Connect bot account" |
-
-For local development, `BETTER_AUTH_URL` = `http://localhost:3001`
-
-For production, replace with your web worker's origin
-(e.g., `https://dirework.<your-subdomain>.workers.dev`)
-
----
-
-## Who can sign in?
-
-You don't need to configure access. DireWork is **single-owner**: the first Twitch
-account to sign in claims the instance, and after that no one else can take it over.
-
-Until that first sign-in, though, **any** Twitch user who opens your instance's URL can
-claim it. Sign in as soon as your first deploy finishes and don't share the URL before
-then. If someone else claimed it, follow [Recovering an instance someone else
-claimed](/docs/deployment#recovering-an-instance-someone-else-claimed).
-
----
-
-## Production checklist
-
-When deploying to production, make sure to:
-
-- [ ] Set `BETTER_AUTH_URL` and `CORS_ORIGIN` to your web worker's origin — for GitHub
-  Actions deploys, set these as GitHub repository **variables** (repo Settings → Secrets
-  and variables → Actions → Variables); the deploy job consumes them via `${{ vars.* }}`
-  in `deploy.yml` — don't edit the workflow file itself
-- [ ] Add production redirect URLs to your Twitch app:
-  - `https://dirework.<your-subdomain>.workers.dev/api/auth/callback/twitch`
-  - `https://dirework.<your-subdomain>.workers.dev/api/bot/callback/twitch`
-- [ ] Use `https://` (not `http://`) for all production URLs
-
-The full walkthrough lives in the [Deployment guide](/docs/deployment).
+DireWork asks for nothing else: no moderation scopes and no `user:bot`. Connecting the bot
+account is on [Bot account and page](/docs/bot#connect-the-bot-account). The first account
+to sign in owns the instance, so sign in as soon as your deploy finishes; see
+[Your first stream](/docs/first-stream).

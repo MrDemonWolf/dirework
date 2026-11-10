@@ -1,84 +1,84 @@
 ---
-title: DireWork Documentation
-description: Everything you need to set up and use DireWork
+title: Overview
+description: DireWork is a self-hosted Pomodoro timer and task list for Twitch co-working and body-doubling streams. You run your own copy on Cloudflare, and your viewers use it from chat.
 ---
 
-DireWork is a self-hosted Pomodoro timer and task list for Twitch co-working and body-doubling streams. Streamers sign in with Twitch, connect a bot account, configure OBS overlays, and their viewers interact via chat commands.
+You sign in with Twitch, connect a bot account and add two overlays to OBS: a focus timer and
+your viewers' task list. Viewers add, start and finish their own tasks with chat commands such as
+`!task` and `!done`. They don't need a DireWork account.
 
-Each instance has one streamer account and one channel. Viewers use chat commands;
-they do not need dashboard accounts. Keep one bot page open (an invisible widget in OBS
-or Moblin, or the dock in OBS or a browser tab) while using chat commands.
+You don't have to read every page. Deploy your instance, claim it, then follow
+[Your first stream](/docs/first-stream). [About DireWork](/docs/about) explains how the pieces fit
+together.
 
-The core app supports Cloudflare's free tier, within account quotas. Free-tier
-support is a project commitment; no paid Cloudflare service is required.
+## Get started
 
-**Start here:** [deploy your instance](/docs/deployment), claim it with Twitch,
-connect your bot, then add the OBS sources. To try it on your computer first,
-use [Getting started](/docs/getting-started).
-
-DireWork is always self-hosted: you deploy and operate your own instance. MrDemonWolf, Inc. does not offer hosted instances or a managed hosting service.
-
-## Choose your setup
+Both ways to deploy put the same two Workers and one D1 database on your own Cloudflare account,
+within the free plan. [Deploy on Cloudflare](/docs/deployment) compares them.
 
 <Cards>
   <Card
-    title="Deploy on Cloudflare — recommended"
-    description="Follow a short checklist to deploy, claim your instance, and connect OBS. Free tier supported."
-    href="/docs/deployment#quick-start"
+    title="Deploy to Cloudflare button (beta)"
+    description="The fewest steps. Cloudflare copies DireWork to your GitHub and deploys it; you paste your Twitch app's client ID and secret."
+    href="/docs/deployment/one-click"
+  />
+  <Card
+    title="Deploy with GitHub Actions"
+    description="The fully supported path. You fork the repository and add a few secrets; every push to main is tested, then deployed."
+    href="/docs/deployment/github-actions"
   />
   <Card
     title="Try it locally"
-    description="Run a local development instance on your computer before deploying."
+    description="Run DireWork on your computer, with a local database, before you deploy it."
     href="/docs/getting-started"
   />
-  <Card
-    title="Docker and hosting panels"
-    description="Read the current limitations for Docker, Portainer, Dokploy, and Coolify. No production container image is provided."
-    href="/docs/self-hosting"
-  />
 </Cards>
 
-## Finish connecting your stream
+Have a Twitch app ready? The button starts the one-click deploy:
+
+<DeployToCloudflare />
+
+## Featured
 
 <Cards>
   <Card
-    title="Twitch integration setup"
-    description="Create a Twitch application, configure OAuth, and connect your bot account."
-    href="/docs/twitch-oauth"
+    title="Chat commands"
+    description="Every command viewers and mods can use, who may use each one, and the replies the bot sends."
+    href="/docs/chat-commands"
   />
   <Card
-    title="Environment variables"
-    description="Full reference for all required and optional environment variables."
-    href="/docs/environment-variables"
+    title="Bot account and page"
+    description="Connect a bot account, then keep its page open as an invisible OBS widget or a dock with controls."
+    href="/docs/bot"
   />
-</Cards>
-
-## Usage
-
-<Cards>
   <Card
     title="OBS overlays"
-    description="Add the timer and task list overlays to OBS as browser sources."
+    description="Add the timer and task list to OBS as browser sources, at the right size, with no background."
     href="/docs/overlays"
   />
   <Card
-    title="Chat commands"
-    description="All Twitch chat commands for tasks, timer, and moderation."
-    href="/docs/chat-commands"
+    title="Theme Center"
+    description="Start from one of six presets, then change colors, fonts and layout in a live preview."
+    href="/docs/theme-center"
   />
 </Cards>
 
-## Operations
+## Get help
 
 <Cards>
   <Card
-    title="Deployment"
-    description="Deploy on Cloudflare's free tier, verify your stream setup, and plan recovery."
-    href="/docs/deployment"
-  />
-  <Card
     title="Troubleshooting"
-    description="Common issues and solutions for setup, auth, overlays, timer, and more."
+    description="Fixes for sign-in, bot, overlay and timer problems, with the exact messages DireWork shows."
     href="/docs/troubleshooting"
   />
+  <Card
+    title="Ask in Discord"
+    description="Questions about setting up or using DireWork. Never post your overlay or bot page URLs."
+    href="https://mrdwolf.net/discord"
+  />
 </Cards>
+
+Found a bug? [Open an issue on GitHub](https://github.com/mrdemonwolf/dirework/issues) with what
+you did, what you expected and what happened. Report a security problem privately through
+[GitHub Security Advisories](https://github.com/mrdemonwolf/dirework/security/advisories/new),
+never in an issue or on Discord.

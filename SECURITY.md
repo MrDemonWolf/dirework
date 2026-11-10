@@ -35,16 +35,16 @@ Each DireWork deployment is independently operated. Production operators should:
 
 - sign in to claim the instance immediately after the first deploy finishes — until then the first Twitch account to sign in becomes the owner (recovery: the D1 reset in the deployment guide's "Recovering an instance someone else claimed");
 - protect the Cloudflare and GitHub accounts with MFA and least-privilege access;
-- use unique, randomly generated production secrets of at least 32 characters;
+- use unique, randomly generated production secrets of at least 32 characters (on the Deploy to Cloudflare button path, the first build generates `BETTER_AUTH_SECRET` and `PROXY_SECRET` and stores them only as Worker secrets);
 - keep `BETTER_AUTH_URL` and `CORS_ORIGIN` identical and HTTPS-only;
-- enable branch protection for `main` and require the Verify and CodeQL workflows before merging;
+- enable branch protection for `main` (on the GitHub Actions path, require the Verify and CodeQL workflows before merging);
 - enable GitHub secret scanning and push protection, and review any bypass alert;
 - treat bot and overlay URLs as bearer credentials, never publish them, and regenerate them after suspected disclosure;
-- keep one bot console active (a second copy is deduplicated by Twitch message id, but it doubles the request cost of every command);
+- keep one bot page open (only one joins chat at a time; a second copy stands by without connecting, but its check-in every 2 minutes still costs about 30 Worker requests an hour);
 - review Cloudflare logs and configure retention or backups appropriate to their users; and
 - apply dependency and DireWork updates promptly.
 
-If a credential or bearer URL leaks, rotate it before investigating further. Rotate the Cloudflare API token and Twitch client secret at their providers, replace deployment secrets in GitHub, regenerate bot and overlay tokens in DireWork, and redeploy. Resetting the bot page URL also revokes the Twitch chat token that page was given; the bot keeps working with a freshly issued one. If the dashboard reports that Twitch did not confirm the revocation, the old chat token stays usable until it expires on its own within a few hours. To end it immediately, sign in to Twitch as the bot account, remove DireWork under Settings > Connections (this kills every token Twitch issued to it), then reconnect the bot account in DireWork. Rotating `BETTER_AUTH_SECRET` invalidates existing sessions; `PROXY_SECRET` can be rotated at any time (both workers receive the new value in the same deploy).
+If a credential or bearer URL leaks, rotate it before investigating further. Rotate the Cloudflare API token and Twitch client secret at their providers, replace the deployment secrets (GitHub secrets on the GitHub Actions path; on the Deploy to Cloudflare button path, the `dirework-api` Worker's secrets under Settings → Variables and Secrets), regenerate bot and overlay tokens in DireWork, and redeploy. Resetting the bot page URL also revokes the Twitch chat token that page was given; the bot keeps working with a freshly issued one. If the dashboard reports that Twitch did not confirm the revocation, the old chat token stays usable until it expires on its own within a few hours. To end it immediately, sign in to Twitch as the bot account, remove DireWork under Settings > Connections (this kills every token Twitch issued to it), then reconnect the bot account in DireWork. Rotating `BETTER_AUTH_SECRET` invalidates existing sessions; `PROXY_SECRET` can be rotated at any time (both workers receive the new value in the same deploy). On the button path, rotate either one by deleting it (`BETTER_AUTH_SECRET` from `dirework-api`, `PROXY_SECRET` from both Workers) and retrying the latest build, which generates a new one: the build only ever creates a secret that is missing.
 
 ## Built-in abuse limits
 

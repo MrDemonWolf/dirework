@@ -1,27 +1,30 @@
 ---
-title: Docker and server hosting
-description: Support status and requirements for Docker, Portainer, Dokploy, and Coolify
+title: Other hosts (unsupported)
+description: DireWork runs only on Cloudflare Workers and D1 today. This page explains why Docker, Portainer, Dokploy and Coolify can't run it yet, and what supporting them would take.
 ---
 
-**Use [Cloudflare deployment](/docs/deployment) for a supported DireWork instance today.**
-It runs in your account, supports the free tier within account quotas, and keeps one
-streamer per instance.
+**Container and server hosting is not supported. Use [Cloudflare](/docs/deployment) for a
+working DireWork instance.** It runs in your own account, supports the free plan within its
+quotas, and keeps one streamer per instance. You only need this page if you are weighing
+another host.
 
-Docker, Portainer, Dokploy, and Coolify are deployment options we can evaluate for a
-future release. This page explains their current limits and the work required before
-they can run DireWork safely.
+Docker, Portainer, Dokploy and Coolify are options we may evaluate for a future release. This
+page explains their current limits and the work required before they could run DireWork
+safely.
 
 <Callout type="warn">
-  **Container hosting is not currently supported.** The repository does not provide a
-  production Docker image or Compose deployment. Pointing a hosting panel at this
-  repository does not replace the Cloudflare runtime or provision its database.
+  **The repository ships no production Docker image or Compose deployment.** Pointing a
+  hosting panel at it does not replace the Cloudflare runtime or provision its database. The
+  root `wrangler.jsonc` exists only for Cloudflare's
+  [Deploy to Cloudflare button](/docs/deployment/one-click): it describes the API Worker on
+  Cloudflare and does not make DireWork run anywhere else.
 </Callout>
 
 ## Choose a deployment path
 
 | Path | Current status | What runs there |
 |---|---|---|
-| Cloudflare Workers + D1 | Supported | Web app, API, database |
+| Cloudflare Workers + D1 | Supported (GitHub Actions; Deploy to Cloudflare button in beta) | Web app, API, database |
 | Docker Compose | Not supported yet | Requires a container runtime and database adapter |
 | Portainer | Not supported yet | Would manage the same production Compose stack |
 | Dokploy | Not supported yet | Would build or run the same production Compose stack |
@@ -36,9 +39,10 @@ an OBS custom browser dock or a tab.
 ## Why a generic Node container is not enough
 
 The API imports `cloudflare:workers` bindings, uses Drizzle's D1 adapter, and relies on
-Cloudflare rate-limit bindings. Alchemy provisions those resources and applies D1
-migrations. A Node process does not supply those bindings, and adding a PostgreSQL or
-SQLite container does not make it compatible with D1 automatically.
+Cloudflare rate-limit bindings. Alchemy (GitHub Actions) or Wrangler (the Deploy to
+Cloudflare button) provisions those resources and applies D1 migrations. A Node process
+does not supply those bindings, and adding a PostgreSQL or SQLite container does not make
+it compatible with D1 automatically.
 
 The web app has Next.js build and start scripts, but that is only one piece of the
 deployment. Authentication, SSR requests, OAuth callbacks, same-origin proxying and

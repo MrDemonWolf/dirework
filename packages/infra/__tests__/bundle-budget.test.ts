@@ -94,7 +94,7 @@ describe("WORKER_BUDGET_KIB", () => {
   it.each([
     "AGENTS.md",
     ".github/workflows/verify.yml",
-    "apps/fumadocs/content/docs/deployment.mdx",
+    "apps/fumadocs/content/docs/deployment/free-plan-limits.mdx",
   ])("%s states the ratchet and the 64 MiB limit, not the removed compressed cap", (file) => {
     const text = readFileSync(`${repoRoot}/${file}`, "utf8");
     expect(text).toContain(`${WORKER_BUDGET_KIB} KiB`);

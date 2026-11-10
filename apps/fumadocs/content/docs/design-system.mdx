@@ -22,7 +22,9 @@ Regenerate the outputs from the repo root:
 bun run tokens
 ```
 
-This writes four committed files:
+This writes five committed files, then rewrites the web app's committed
+`apps/web/public/manifest.webmanifest` from `apps/web/src/lib/web-manifest.ts` (`bun run manifest` in
+`apps/web`):
 
 | Output | Consumed by |
 | --- | --- |
@@ -82,7 +84,7 @@ Each generated stylesheet declares the palette as plain CSS variables on `:root`
 | `motion` | `--ease-console`, `--animate-console-rise(-fast)` | Plus the `console-rise` keyframes |
 | `layout` | `--container-{content,editor}`, `--spacing-header` | Page widths and the sticky header height |
 | `z` | `--z-{save-bar,header,skip-link}` | Stacking order |
-| `color.brand`, `color.semantic`, `color.partner.{discord,obs}` | none | Hex palette for OG images and docs widgets |
+| `color.brand`, `color.brandDark`, `color.semantic`, `color.partner.{discord,obs}` | none | Hex palette for OG images and docs widgets |
 
 The docs stylesheet (`apps/fumadocs/src/app/global.css`) maps the generated palette onto the names the docs surfaces read, and keeps a few docs-only values by hand:
 
@@ -102,8 +104,8 @@ The console classes (`panel`, `panel-hero`, `panel-inset`, `console-label`, `con
 ## The `dw-*` utility layer
 
 The marketing and docs surfaces use a thin set of utility classes (defined in
-`apps/fumadocs/src/app/global.css`) that read the tokens. They keep the landing page
-token-backed without pulling in a component framework.
+`apps/fumadocs/src/app/global.css` or the generated stylesheet it imports) that read the
+tokens. They keep the landing page token-backed without pulling in a component framework.
 
 | Class | Purpose |
 | --- | --- |
@@ -119,8 +121,11 @@ token-backed without pulling in a component framework.
 | `dw-pill` | Metadata / trust chip |
 | `dw-code` | Code well |
 | `bg-grain` / `bg-checker` | Module grain / OBS transparency preview |
-| `preview-scene-dark` / `-light` / `-bright` | Theme Center preview backdrops (simulated stream scenes) |
 | `dw-reveal-{1,2,3}` / `animate-led-pulse` | Staggered entrance + LED pulse |
+
+The Theme Center's preview backdrops (`preview-scene-dark` / `-light` / `-bright`, simulated
+stream scenes) are app-only: they live in `apps/web/src/index.css`, beside the app's own
+`bg-checker`, and the docs site doesn't define them.
 
 ## Component catalog
 

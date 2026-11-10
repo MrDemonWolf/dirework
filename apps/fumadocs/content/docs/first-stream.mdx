@@ -1,0 +1,91 @@
+---
+title: Your first stream
+description: Claim your instance, work through the dashboard's Set up streaming checklist, and test a chat command and the timer before you go live.
+---
+
+import { Step, Steps } from "fumadocs-ui/components/steps";
+
+Once your instance is deployed, four steps get you to a working stream: claim it, connect
+the bot, add the overlays to OBS, and test. The dashboard's **Set up streaming** checklist
+walks you through the middle two, so this page is the short version, with links to the
+details.
+
+<Steps>
+<Step>
+
+## Claim the instance
+
+Open your web address, `https://dirework.<your-subdomain>.workers.dev`, as soon as the
+deploy finishes. It shows **Claim your DireWork instance**: click **Claim with Twitch** and
+authorize with your streamer account. The first Twitch account to sign in owns the instance,
+and no one else can sign in after that.
+
+<Callout type="warn" title="Claim it right away">
+  Until you do, anyone who opens the URL can claim it. If someone beat you to it, follow
+  [Recovering an instance someone else
+  claimed](/docs/deployment#recovering-an-instance-someone-else-claimed).
+</Callout>
+
+</Step>
+<Step>
+
+## Open the checklist
+
+Your dashboard opens with **Set up streaming**, four steps with a progress count. Step 1
+is ticked as soon as DireWork sees a bot account. Steps 2 to 4 are ticked by you: click
+**I added it to OBS** once a step is done (**Mark as not added** undoes it).
+
+| Step | What to do |
+| --- | --- |
+| **Connect the bot account** | Sign in to Twitch as the bot on Bot settings. See [Connect the bot account](/docs/bot#connect-the-bot-account). |
+| **Add the bot to OBS or Moblin** | Answer **How will you run the bot?** and add the URL it shows. See [Where to keep the bot page](/docs/bot#where-to-keep-the-bot-page). |
+| **Add the timer overlay** | Copy the timer overlay URL into a new OBS browser source, 300 × 300. |
+| **Add the tasks overlay** | Copy the tasks overlay URL into a new OBS browser source, 700 × 800. |
+
+[OBS overlays](/docs/overlays#add-to-obs) has the OBS steps for both overlays. **Finish
+later** folds the card away, and the **Setup** button in the dashboard header brings it
+back. The card also links to the [Theme Center](/docs/theme-center), which is optional.
+
+</Step>
+<Step>
+
+## Test a chat command
+
+With the bot page open, type this in your Twitch chat:
+
+```text title="Add a test task"
+!task test the bot
+```
+
+The bot replies `Added "test the bot" to the pack, <your name>.`, and the task shows on the
+tasks overlay within a few seconds. Type `!done` to mark it done.
+
+No reply? Check that the dashboard's bot chip says **Bot connected**, then see
+[Troubleshooting](/docs/troubleshooting).
+
+</Step>
+<Step>
+
+## Run the timer
+
+Click **Start** on the dashboard, or type `!timer start` in chat. The timer overlay shows a
+5-second starting countdown, then the first focus phase. Click **Skip** to jump to the break
+and check the overlay follows, then **Stop** to end the test (it asks first).
+
+</Step>
+</Steps>
+
+You're ready to go live. Next:
+
+<Cards>
+  <Card
+    title="Chat commands"
+    description="Every command viewers and mods can use, and the replies the bot sends."
+    href="/docs/chat-commands"
+  />
+  <Card
+    title="Theme Center"
+    description="Restyle both overlays and check them on a preview scene before saving."
+    href="/docs/theme-center"
+  />
+</Cards>

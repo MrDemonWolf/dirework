@@ -1,0 +1,151 @@
+---
+title: Update and roll back
+description: New DireWork releases reach your instance when your copy's main branch changes, and each deploy applies the new database migrations. If a release misbehaves, roll back the Workers, never the database.
+---
+
+import { Tab, Tabs } from "fumadocs-ui/components/tabs";
+
+Your instance never updates on its own: it changes only when your copy's `main` changes. Every
+deploy applies new D1 migrations, which only move forward, so this page also covers rolling
+back the Workers, backups and the recovery drill.
+
+## Before you update
+
+1. Read [`CHANGELOG.md`](https://github.com/mrdemonwolf/dirework/blob/main/CHANGELOG.md), or
+   the [GitHub Releases](https://github.com/mrdemonwolf/dirework/releases) page, which carries
+   the same notes per version, for every release you're catching up on. Add any new required
+   secrets or variables, and note any reconnect steps, **before** you update: a GitHub Actions
+   deploy fails early when a required value is missing.
+2. Optionally back up the database first:
+   `bunx wrangler d1 export dirework-db --remote --output=dirework-backup.sql`
+
+## Update
+
+<Tabs items={["GitHub Actions", "Deploy button"]}>
+<Tab value="GitHub Actions">
+
+1. Sync your fork: **Sync fork → Update branch** on your fork's GitHub page, or
+   `git pull upstream main && git push origin main` from a clone.
+2. The push to `main` runs the Deploy workflow: the checks, then the deploy, which applies any
+   new migrations.
+
+</Tab>
+<Tab value="Deploy button">
+
+Your copy is a clone, not a fork, and its history starts with Cloudflare's own commit, so
+there is no **Sync fork** button. The first update links your copy to DireWork's history and
+makes its files identical to DireWork's `main`:
+
+```bash
+git clone https://github.com/<you>/<your-repo>.git
+cd <your-repo>
+git remote add upstream https://github.com/mrdemonwolf/dirework.git
+git fetch upstream
+git merge --allow-unrelated-histories --no-commit -s ours upstream/main
+git read-tree -u --reset upstream/main
+git commit -m "Update DireWork"
+git push origin main
+```
+
+That replaces Cloudflare's edits to `wrangler.jsonc` too. With the default names, the build
+still finds your database by its name, `dirework-db`. It also replaces any change you made to
+DireWork's code in your copy; apply those again afterwards.
+
+Every later update is a plain pull, from the same clone:
+
+```bash
+git pull --no-rebase upstream main
+git push origin main
+```
+
+Each push to `main` starts a Workers Builds build, which applies the new migrations and
+deploys both Workers.
+
+</Tab>
+</Tabs>
+
+After the deploy, check that `https://dirework-api.<your-subdomain>.workers.dev/ready` answers
+`200`, and that the Dashboard, the overlays and the bot page still work. Overlays and bot pages
+left open reload themselves once after a deploy, at a safe moment (the timer overlay waits for
+a running countdown to end), so you don't need to refresh them in OBS.
+
+## Rolling back
+
+If a release misbehaves, roll back the **Workers**, not the database.
+
+- **Cloudflare (either path):** dashboard → **Workers & Pages** → `dirework-api` (or
+  `dirework`) → **Deployments** → pick the last good version → **Rollback**. From a clone of the
+  repo:
+
+  ```bash
+  bunx wrangler rollback --name dirework-api   # api worker
+  bunx wrangler rollback --name dirework       # web worker
+  ```
+
+  Without a version id, `wrangler rollback` goes back one version; pass the id from
+  `bunx wrangler deployments list --name <worker>` to pick an older one. Roll back both
+  Workers to the same release so the web app and the API stay in step. The next deploy
+  replaces the rollback with whatever `main` holds, so revert the bad commit on `main` too.
+- **GitHub Actions:** open **Actions → Deploy**, choose the run for the last good commit, and
+  click **Re-run all jobs**; it rebuilds and redeploys that exact commit. GitHub only re-runs a
+  workflow within 30 days of its first run, so for an older release, revert on `main` instead.
+  Leave `force_state_token` unset if you start a run by hand. If you restricted the
+  `production` environment to `main`, revert on `main` rather than deploying another branch.
+- **Deploy button:** each update reached your copy as a merge, so revert that merge on your
+  copy's `main` and push: `git revert -m 1 <merge sha>`, then `git push origin main`. The build
+  deploys the reverted code. Before the next update, undo the revert (`git revert <revert sha>`)
+  or repeat the first-update commands in [Update](#update) (the **Deploy button** tab), which
+  make your files match upstream again; otherwise the next pull treats the reverted release as
+  already merged and never brings it back. The same applies to a revert on a fork's `main`.
+
+### Rollbacks and migrations
+
+A Worker rollback is only safe when the older code works with the **current** D1 schema.
+DireWork's migrations are forward-only and expand/contract: a release only adds tables,
+nullable or defaulted columns and indexes, and removes something only a release after no
+shipped code reads it. Since migration `0015`, only `0017` has removed anything (a redundant
+index), so an older Worker keeps working against a newer schema. Never roll back to 1.1.0 or
+older: 2.0.0 ships migration `0009`, which dropped eight `bot_config` columns that older code
+still reads. Check `CHANGELOG.md` for upgrade notes before you roll back.
+
+<Callout type="error">
+  **Never roll the database back to undo a bad release.** The only D1 rollback is Time Travel,
+  `bunx wrangler d1 time-travel restore dirework-db --timestamp=<unix-or-RFC3339>`, and it
+  **discards everything written since that moment** (tasks, settings, the bot connection).
+  Use it only to recover from data loss, after exporting a backup
+  (`bunx wrangler d1 export dirework-db --remote --output=dirework-backup.sql`).
+</Callout>
+
+## Recovery checks
+
+Before your first production stream, run the local recovery drill from the repository:
+
+```bash
+bun run recovery:check
+```
+
+This exports and restores schema first, then data, for a **synthetic local database**
+with the project's migrations. It compares all application rows and schema and indexes, and
+checks foreign keys. It does not read or change production, and it does not test Cloudflare
+Time Travel. A passing drill confirms the local recovery path, not a recovered production
+instance.
+
+For your own deployment:
+
+- Export the production database before a recovery operation, using
+  `bunx wrangler d1 export dirework-db --remote --output=dirework-backup.sql`.
+  Store that file privately: it contains session data, bot credentials and private URLs.
+- Practice importing an export into a separate test database. Check tasks and settings
+  there before considering the backup usable. Never restore over production as a test.
+  Create all tables before importing rows that reference them; export schema and data
+  separately with Wrangler's `--no-data` and `--no-schema` flags if a combined import
+  fails on a missing parent table. Data imports may need `PRAGMA defer_foreign_keys = ON;`
+  at the start; don't disable constraints permanently.
+- D1 Time Travel is always on: the recovery window is **7 days on Free** and **30 days on
+  Paid**. See [Cloudflare's D1 limits](https://developers.cloudflare.com/d1/platform/limits/).
+- After a real restore, review sessions and private URLs and reconnect the bot if needed.
+  A database restore also restores older authorization state; it does not undo Twitch's
+  token changes or roll back Worker code. Follow [Rolling back](#rolling-back).
+
+Private backup storage and a restore drill are enough to start; an R2 bucket or another paid
+service is not required.

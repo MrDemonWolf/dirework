@@ -1,0 +1,206 @@
+---
+title: Deploy to Cloudflare button (beta)
+description: Cloudflare's Deploy to Cloudflare button copies DireWork into a new repository in your Git account and deploys both Workers from it on every push. This path is in beta.
+---
+
+import { Step, Steps } from "fumadocs-ui/components/steps";
+
+The Deploy to Cloudflare button is the shortest way to a running DireWork: you create a Twitch
+app, click the button, paste two Twitch keys, and Cloudflare builds and deploys the rest. For
+the fully supported path, use [GitHub Actions](/docs/deployment/github-actions) instead.
+
+<DeployToCloudflare />
+
+<Callout type="warn">
+  **This path is in beta.** DireWork's CI checks its configuration and bundles both Workers
+  the way it does, but the whole flow has not yet run against a live Cloudflare account. See
+  [what isn't verified yet](#what-isnt-verified-yet) before you rely on it for a stream.
+</Callout>
+
+## What the button creates
+
+- **A new repository** in your GitHub or GitLab account. It is a copy (a clone) of DireWork,
+  not a fork, so it doesn't follow DireWork's updates on its own. Cloudflare commits its own
+  changes to it, such as the new database's id in `wrangler.jsonc`.
+- **`dirework-api`**, the API Worker. Workers Builds is connected to it, and it carries the
+  D1 database `dirework-db` and the four rate limits.
+- **`dirework`**, the web app's Worker, deployed by the same build.
+
+Nothing else: no `alchemy-state` Worker, no GitHub secrets, no paid service. The full list of
+pieces is in [What gets deployed](/docs/deployment#what-gets-deployed).
+
+## Before you start
+
+- A Cloudflare account (the free plan is fine) with a workers.dev subdomain. If you have never
+  opened **Workers & Pages**, open it once so the account picks one.
+- A GitHub or GitLab account to hold the new repository.
+- A Twitch app with client type **Confidential**, its Client ID and a Client Secret. Give it
+  these two redirect URLs, with your own subdomain:
+
+  ```text
+  https://dirework.<your-subdomain>.workers.dev/api/auth/callback/twitch
+  https://dirework.<your-subdomain>.workers.dev/api/bot/callback/twitch
+  ```
+
+  [Twitch app](/docs/twitch-oauth) walks through creating it.
+
+## Deploy
+
+<Steps>
+<Step>
+
+### Click the button
+
+Click **Deploy to Cloudflare** above, sign in to Cloudflare, and connect your GitHub or GitLab
+account. Name the new repository whatever you like.
+
+</Step>
+<Step>
+
+### Keep the default names
+
+Keep the Worker name `dirework-api` and the database name `dirework-db`. The web Worker is
+named after the API Worker (`dirework-api` becomes `dirework`), and your Twitch redirect URLs
+use that name. [Updating](/docs/deployment/updating) also assumes the default database name.
+
+</Step>
+<Step>
+
+### Check the build and deploy commands
+
+The build command must be `bun run build` and the deploy command `bun run deploy`. Cloudflare
+fills them in from DireWork's `package.json`, but at least one report shows it filling in
+`npx wrangler deploy` instead, which would deploy only the API, with no migrations and no web
+app. Correct either field if it differs.
+
+</Step>
+<Step>
+
+### Paste your Twitch keys
+
+Paste the Twitch app's Client ID into `TWITCH_CLIENT_ID` and its Client Secret into
+`TWITCH_CLIENT_SECRET`. They are the only values the page asks for. The first build generates
+`BETTER_AUTH_SECRET` and `PROXY_SECRET` and stores them as Worker secrets, so nobody ever sees
+them.
+
+</Step>
+<Step>
+
+### Create and deploy, then watch the build
+
+Click **Create and deploy**. Cloudflare creates the repository, the database and the
+`dirework-api` Worker, then starts the first build. Keep its log open: the last lines print
+your web address, your API address and the two Twitch redirect URLs.
+
+</Step>
+<Step>
+
+### Claim your instance
+
+The moment the build succeeds, open `https://dirework.<your-subdomain>.workers.dev`, click
+**Claim with Twitch** and sign in with your streamer account
+([why immediately](/docs/deployment#claim-your-instance-immediately)). The deploy page's
+**Visit** link opens the API's address, which sends you on to the web app.
+
+</Step>
+</Steps>
+
+## After the first deploy
+
+- **Turn off preview builds.** Workers & Pages → `dirework-api` → **Settings → Build → Branch
+  control**: turn off builds for non-production branches. A build of any other branch would
+  upload an API version with no matching web app, against your production database, and spend
+  build minutes.
+- Connect your bot account and add the overlays: [Your first stream](/docs/first-stream).
+- Work through the [After you're live](/docs/deployment#after-youre-live) checklist.
+
+## What each build does
+
+Every push to your copy's `main` builds and deploys both Workers, spending Workers Builds
+minutes ([how many you get](/docs/deployment/free-plan-limits#workers-builds-minutes)). The
+build command, `bun run build`, does nothing under Workers Builds; the deploy command,
+`bun run deploy`, runs DireWork's deploy script, `packages/infra/workers-builds-deploy.ts`,
+in this order. When a build fails, its log names the step:
+
+1. Works out both addresses from your workers.dev subdomain, or from your
+   [custom domains](#use-a-custom-domain).
+2. Checks the secrets on both Workers and plans any that are missing: `BETTER_AUTH_SECRET`
+   on `dirework-api`, and one `PROXY_SECRET` that both Workers share. It never replaces a
+   secret that exists; the one exception is a `PROXY_SECRET` missing on one Worker, which
+   gets a new value on both.
+3. Applies new database migrations (`wrangler d1 migrations apply DB --remote`) before the API
+   deploy. Only when `wrangler.jsonc` has no database id and no database by that name exists yet
+   does the build deploy the API first, which creates the database, and migrate right after.
+4. Deploys `dirework-api`, with any new secrets.
+5. Builds the web app for the API's address and deploys `dirework`.
+6. Runs one database statement that clears any Twitch tokens stored with the owner's
+   sign-in. DireWork never keeps them; this is the same safety net the GitHub Actions deploy
+   runs after each deploy.
+7. Runs the same [smoke check](/docs/deployment/github-actions#smoke-check) as the GitHub
+   Actions path.
+8. Prints both addresses and the two Twitch redirect URLs.
+
+Your copy also contains DireWork's GitHub Actions workflows. Its **Deploy** workflow finds no
+`CLOUDFLARE_API_TOKEN` secret or `BETTER_AUTH_URL` variable and skips itself with a "Deploy skipped" notice. Don't add the
+GitHub Actions deploy secrets to your copy: the workflow would then deploy the same instance
+with Alchemy, and an instance must stay on one path
+([why](/docs/deployment#choose-how-to-deploy)). The others check code (CI, CodeQL on a public
+copy, a daily dependency audit) or run the optional
+[uptime probe](/docs/deployment/free-plan-limits#monitoring). None of them deploys;
+turn off any you don't want under **Actions**.
+
+To pick up new DireWork releases, see [Update and roll back](/docs/deployment/updating).
+
+## Use a custom domain
+
+Both Workers use workers.dev addresses until you change them.
+
+1. Add a custom domain to each Worker you want to move: Workers & Pages → the Worker →
+   **Settings → Domains & Routes**.
+2. On `dirework-api`, under **Settings → Build**, add a build variable for each Worker you
+   moved: `BETTER_AUTH_URL` for the web app's origin (for example `https://dirework.example.com`)
+   and `DIREWORK_API_URL` for the API's origin. Both must use `https`, with no path and no
+   trailing slash.
+3. Change the Twitch app's redirect URLs to the web app's new origin.
+4. Retry the latest build, or push to `main`. Moving the web app signs you out, because the
+   sign-in cookie belongs to the old address; sign in again.
+
+The optional build variable `DOCS_URL` is passed to both Workers, and `PRIVACY_POLICY_URL` and
+`TERMS_OF_SERVICE_URL` to the web Worker; deleting one removes its footer link on the next build. [Environment variables](/docs/environment-variables) lists what each
+one does.
+
+## If the build fails
+
+| What you see | What to do |
+| --- | --- |
+| The migration step fails with an authentication or permission error | Cloudflare → **My Profile → API Tokens**: edit the token Workers Builds created for this Worker, add **Account → D1 → Edit**, save, then retry the build. |
+| The log says `TWITCH_CLIENT_ID is not set` (or `TWITCH_CLIENT_SECRET`) | Add both as secrets on `dirework-api` under **Settings → Variables and Secrets**, then retry the build. |
+| The log says `Invalid origins` | `BETTER_AUTH_URL` or `DIREWORK_API_URL` from [Use a custom domain](#use-a-custom-domain) is wrong: each must be a bare `https` origin (no path, no trailing slash), and the two must differ. Fix it under **Settings → Build**, then retry. |
+| The log says `Invalid build variables` | The log names the variable. `DOCS_URL`, `PRIVACY_POLICY_URL` and `TERMS_OF_SERVICE_URL` must be `https` URLs without credentials (a path is fine), and `DEV_LOGIN` / `NEXT_PUBLIC_DEV_LOGIN` must not be set to `true`. Fix it under **Settings → Build**, then retry. |
+| The log says it could not find `https://dirework-api.<subdomain>.workers.dev` in wrangler's output | Your account has no workers.dev subdomain yet. Open **Workers & Pages** once to pick one, then retry the build. |
+| After the build, `dirework-api` exists but `dirework` doesn't | The deploy command isn't `bun run deploy`. Fix it under **Settings → Build**, then retry the build. |
+| The smoke check fails | The log lists each probe that failed. The [smoke check](/docs/deployment/github-actions#smoke-check) explains what each one needs. |
+| The build stops at the 20-minute limit | Retry it. If it keeps stopping there, [open an issue](https://github.com/mrdemonwolf/dirework/issues) with the log. |
+
+## What isn't verified yet
+
+These parts of the button path have only been checked locally or are undocumented by
+Cloudflare. If one of them breaks for you, please
+[open an issue](https://github.com/mrdemonwolf/dirework/issues).
+
+- **Two Workers from one button.** Cloudflare's button connects one Worker. DireWork's deploy
+  script deploys the second one, `dirework`, from the same build by clearing Workers Builds'
+  Worker-name override for that one command. Cloudflare doesn't document this.
+- **Database permissions.** Cloudflare's docs don't list D1 among the build token's
+  permissions, so the migration step may need **D1 Edit** added (see the table above).
+- **The build's API token.** Cloudflare doesn't document the variable that carries it. The
+  script reads both `CLOUDFLARE_API_TOKEN` and `CF_API_TOKEN` to look up your subdomain; with
+  neither, it deploys the API once and reads the address from that deploy's output instead.
+- **Pre-filled commands.** The deploy page may fill in `npx wrangler deploy` instead of
+  `bun run deploy`.
+- **Build time.** How long a build takes on the free plan's builder against its 20-minute limit
+  has not been measured.
+
+What is checked: on every change, DireWork's CI runs the button's deploy script as a dry run,
+so the root `wrangler.jsonc` must parse and both Workers must bundle the way a button build
+bundles them. Tests also hold `wrangler.jsonc` to the GitHub Actions path's Worker settings.

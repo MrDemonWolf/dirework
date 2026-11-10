@@ -1,0 +1,228 @@
+---
+title: Bot account and page
+description: Connect the Twitch account the bot chats as, then keep its bot page open in OBS, Moblin or a browser tab. The bot reads and answers chat only while that page is open.
+---
+
+import { Step, Steps } from "fumadocs-ui/components/steps";
+import { Tab, Tabs } from "fumadocs-ui/components/tabs";
+
+DireWork's bot is a web page, not a server. It joins your chat as a Twitch account you
+connect, and it answers commands only while its **bot page** is open somewhere: an OBS
+browser source, an OBS dock, a Moblin widget or a browser tab. Close the page and the bot
+goes quiet; the dashboard, the timer and both overlays keep working without it.
+
+## Choose the bot account
+
+Use a second Twitch account for the bot, so its replies don't post as you. Your own account
+also works, but every reply then comes from you.
+
+To make one, open a private browser window (so your main browser stays signed in as you),
+sign up on [twitch.tv](https://www.twitch.tv) and pick a name such as `YourNameBot`.
+
+### Make the bot a mod
+
+In your own chat, type:
+
+```text title="Make the bot a moderator"
+/mod YourNameBot
+```
+
+<Callout type="info" title="Why a mod?">
+  Not for speed: DireWork already spaces the bot's replies (at most 20 every 30 seconds, at
+  least a second apart), which stays inside Twitch's chat limit for any account. Mod status
+  lets the replies through slow mode, followers-only and subscriber-only chat, and the
+  **Followers** level of **Who can add tasks** needs it, because Twitch tells the bot who
+  follows you only while it is a mod.
+</Callout>
+
+## Connect the bot account
+
+<Steps>
+<Step>
+Open **Bot settings** (the **Bot** link in the dashboard header). With no bot account
+connected, the **Bot account** card is first on the page.
+</Step>
+<Step>
+Click **Connect bot account**. Twitch shows its authorization screen.
+</Step>
+<Step>
+Check the account Twitch names. It must be the **bot account**, unless your own account is
+the bot. Then click **Authorize**.
+</Step>
+</Steps>
+
+You land back on Bot settings with "Bot account connected", and the card shows the bot's
+name and **Connected**.
+
+Twitch uses whichever account is signed in to twitch.tv in that browser. If it names your
+own account, sign out of twitch.tv in another tab, sign in there as the bot, and click
+**Connect bot account** again. Your DireWork session isn't affected.
+
+If connecting fails, the toast starts with "Couldn't connect the bot account." and names
+the cause. The usual one is a [redirect URL](/docs/twitch-oauth#redirect-urls) that doesn't
+match; [Troubleshooting](/docs/troubleshooting) covers the rest.
+
+### Reconnect or disconnect
+
+- To reconnect (to pick up every [scope](/docs/twitch-oauth#oauth-scopes) DireWork asks
+  for, or after **Bot login expired**), click **Disconnect** on the **Bot account** card, then
+  **Connect bot account** with the same account. When **Who can add tasks** is **Followers**
+  and the bot lacks the follower permission, Bot settings shows **Reconnect the bot to allow
+  follower checks** with a **Reconnect the bot** link that does it in one step.
+- **Disconnect** on the **Bot account** card asks first, then stops the bot and asks Twitch
+  to revoke its authorization. Any open bot page goes offline until you connect an account
+  again.
+
+## Where to keep the bot page
+
+The bot page has one secret URL with two views. Copy it from the **Run the bot** card on
+Bot settings, or from step 2 of the dashboard's **Set up streaming** checklist. Both ask
+**How will you run the bot?** and show the **Widget URL** or the **Dock URL** for your pick,
+with its steps. Run one of them: only one bot page joins chat at a time
+([below](#one-bot-page-at-a-time)).
+
+<Tabs items={["Widget", "Dock", "Moblin"]}>
+<Tab value="Widget">
+
+The **Widget URL** (`…/bot/<token>`) is a blank, transparent page. It never draws anything,
+so it can sit on any scene at any size.
+
+1. In OBS, add a **Browser** source and paste the **Widget URL**.
+2. Untick **Shutdown source when not visible**, so the bot keeps running when you switch
+   scenes.
+
+The widget never shows errors on stream. Its browser tab title carries its
+[status](#status), and the dashboard's bot chip says **Bot connected** while it runs.
+
+</Tab>
+<Tab value="Dock">
+
+The **Dock URL** (`…/bot/<token>?view=dock`) is a narrow control panel in OBS's dark look:
+a status light, the mute state, timer and task buttons, the last error and recent commands.
+**Mute bot** / **Unmute bot** and **Reconnect** stay pinned at the top, so a short dock never
+hides them.
+
+1. In OBS, open **Docks → Custom Browser Docks** (older versions: **View → Docks → Custom
+   Browser Docks**). Custom browser docks work on Windows, macOS and Linux X11.
+2. Name it, for example `DireWork Bot`, paste the **Dock URL** and click **Apply**.
+3. Drag it where you want it. If it's in the way, tab it behind another dock: a tabbed dock
+   keeps running.
+
+No OBS? Open the **Dock URL** in a browser tab and pin the tab.
+
+<Callout type="warn" title="Closing the dock stops the bot">
+  Closing it (its X, or unticking it in the **Docks** menu) unloads the page, and the bot
+  stays off until you open the dock again.
+</Callout>
+
+</Tab>
+<Tab value="Moblin">
+
+Add the **Widget URL** as a browser widget in an app that draws web pages onto the stream,
+such as Moblin (iOS 16.4 or later). Keep it in a scene that stays loaded: the bot runs while
+that widget is loaded.
+
+If your phone sends its feed to OBS on a computer or in the cloud (SRT, RTMP) and that OBS
+goes live, put the widget or the dock on that OBS instead. An app with no browser widget
+can't host the bot; keep the **Dock URL** open in a pinned browser tab on a computer.
+
+</Tab>
+</Tabs>
+
+For OBS version support, see [OBS overlays](/docs/overlays#add-to-obs).
+
+<Callout type="warn" title="Treat the URL like a stream key">
+  Anyone with it can run your bot. If it leaks, [reset it](#reset-the-bot-page-url).
+</Callout>
+
+## One bot page at a time
+
+Only one open bot page joins your chat. Open a second one, say the dock while the widget
+runs in OBS, and it **stands by**: it stays off chat and its title reads
+`DireWork bot · Standby`. A standby dock shows **The bot is running somewhere else** with a
+**Take over** button.
+
+- **Take over** moves the bot to that dock straight away. The other page drops to standby at
+  its next check-in or the next command it hears, whichever comes first.
+- A standby page takes over on its own when the running page goes away: within about 2
+  minutes when that page closes normally, and up to about 7 if it crashed or lost its
+  connection first.
+- The widget has no button. To move the bot to a widget, close the page that runs it.
+- A standby page costs one check-in request every 2 minutes and nothing else. See
+  [Free plan limits](/docs/deployment/free-plan-limits).
+
+The dashboard header's bot chip reads **Bot connected** while a bot page holds the chat,
+**Bot offline** when none does, and **Bot not connected** when no bot account is
+connected. It can take up to about 5 minutes to switch to **Bot offline** after the page
+closes.
+
+## Dock buttons
+
+Each button sends a chat command as you, the broadcaster, exactly as if you had typed it.
+The bot's reply shows in the dock, not in chat.
+
+| Button | Sends |
+| --- | --- |
+| **Start**, **Pause**, **Resume**, **Skip**, **Reset** | `!timer start`, `!timer pause`, `!timer resume`, `!timer skip`, `!timer reset` |
+| **Mute bot** / **Unmute bot** | `!mute` / `!unmute` |
+| **Clear done** | `!clear done` |
+
+- **Reset** and **Clear done** ask before they run.
+- The dock doesn't watch the timer, so all five timer buttons always show. A button that
+  doesn't apply right now gets the answer a mod would get in chat.
+- The buttons turn on once the bot is connected, and one click runs at a time. While muted,
+  only **Unmute bot** works.
+- A command turned off in Bot settings still sends, but the bot has no reply.
+
+## Status
+
+The bot page puts its status in its browser tab title, and the dock shows the same word in
+its title bar. For the widget, the title is the only visible state.
+
+| Title | What it means |
+| --- | --- |
+| `DireWork bot · Connected` | In your chat and answering commands |
+| `DireWork bot · Muted` | In your chat, ignoring every command until **Unmute bot** or a mod's `!unmute` |
+| `DireWork bot · Standby` | Another bot page has the chat ([above](#one-bot-page-at-a-time)) |
+| `DireWork bot · Action needed` | Stopped until you fix something. The dock names which: **Bot page URL reset** (paste the new URL), **Bot login expired** (reconnect the bot account, then refresh the page) or **Invalid bot page URL** (copy the current one) |
+| `DireWork bot · Bot not connected` | No bot account yet. The page checks every minute and goes live on its own once you connect one |
+
+While it connects you may also see `Starting`, `Connecting`, `Reconnecting`,
+`Refreshing login` or `Offline`. `Chat error` means the bot is in chat but Twitch refused a
+reply; the dock's **Last error** says why.
+
+## After a deploy
+
+An open bot page reloads itself once after you deploy an update, a minute or so after the
+new version goes live. It waits for a quiet moment: no command being handled, no reply
+waiting to go out and no ban cleanup pending. New commands from the update work after that
+reload.
+
+A new [alias](/docs/chat-commands) reaches an open page within an hour. To use it right away,
+refresh the page: the browser source's **Refresh cache of current page** button, or
+right-click the dock → **Refresh**.
+
+## Reset the bot page URL
+
+**Reset** on the **Run the bot** card asks "Reset both bot page URLs?", then issues a new
+token for both views. The old URLs stop working at once, and DireWork asks Twitch to revoke
+the chat login the old page was given, so a copied URL can't keep chatting as your bot.
+Paste the new URL wherever the bot runs.
+
+If Twitch doesn't confirm the revocation, the toast says so. To end the old login at once,
+remove DireWork from the bot account's connections at
+[twitch.tv/settings/connections](https://www.twitch.tv/settings/connections), then reconnect
+the bot. Resetting also un-checks step 2 of the **Set up streaming** checklist.
+
+## What leaves the page
+
+The bot page reads all of your chat, but it sends DireWork only the lines that start with a
+DireWork command or one of your aliases. Each one goes with the sender's login, display
+name, Twitch user ID, chat color, the message's ID, and whether the sender is a mod, VIP or
+subscriber. Every other line stays in the page. Lines copied in from Shared Chat partner
+channels are ignored.
+
+When someone is banned, the page waits 5 minutes and then sends just that login, so DireWork
+can remove their tasks; a timeout, or the viewer chatting again in that window, cancels it.
+The page's check-ins and its hourly login check carry no chat. The page holds the bot's chat
+login; its refresh token and your app's client secret never reach the browser.

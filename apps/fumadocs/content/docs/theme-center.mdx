@@ -1,0 +1,134 @@
+---
+title: Theme Center
+description: Restyle both overlays from one page. Start from a preset, adjust colors, fonts, sizes and phase labels, and check them on a stream-sized preview before they reach OBS.
+---
+
+The Theme Center (**Theme Center** in the dashboard header) edits how both
+[overlays](/docs/overlays) look. Nothing reaches OBS until you click **Save changes**: until
+then your edits show only in the preview. You don't have to use it; the **Default** theme
+works as it is.
+
+## Presets
+
+**1 · Start from a preset** holds six built-in themes. Clicking one applies it to your
+edits, not yet to your stream. If you have unsaved edits of your own, DireWork asks
+**Replace unsaved edits?** first. In the gallery, the arrow keys move between presets and
+Enter or Space applies one.
+
+| Preset | Look |
+| --- | --- |
+| **Default** | Midnight blue with bright cyan accents. A fresh install starts on it. |
+| **Ocean Depths** | Deep navy with teal accents |
+| **Liquid Glass Dark** | Translucent dark panels with a frosted-glass look |
+| **Cozy Cottage** | Warm earth tones on soft cream |
+| **Minimal Light** | Plain white, easy to read |
+| **Twitch Purple** | Twitch purple on dark panels |
+
+A preset sets the timer and task styles; your phase labels stay as they are. Pick the one
+closest to your stream, then adjust it.
+
+## Customize
+
+**2 · Customize** has three tabs: **Timer style**, **Task style** and **Phase labels**. A dot
+on a tab means it holds unsaved edits. Each style tab is split into four sections,
+**Colors** (open first), **Typography**, **Layout** and **Opacity**, and inside a section the
+settings are grouped by the part of the overlay they change.
+
+| Section | Timer style | Task style |
+| --- | --- | --- |
+| **Colors** | Panel background; progress ring fill and track; text color and outline | Header and task row backgrounds, text and borders; body background and border; fallback username; done task background and text; checkbox background, border and tick; bullet |
+| **Typography** | Font family and outline size; phase label, time and pomo counter sizes | Header and body fonts; header and task font sizes; tick icon and size; bullet icon and size |
+| **Layout** | Width and height; panel corner radius; show ring, ring width and ring gap | Show done tasks, show task count, checkboxes, cross out done tasks, lines per task; scroll long lists, speed and loop gap; header height; paddings, margins, border widths and corner radii; task row max width; checkbox size |
+| **Opacity** | Panel background; ring fill and track | Header, body, task row, done task and checkbox backgrounds |
+
+- **The ring's shape follows the panel's Corner radius.** `50%` draws a circle; any other
+  value, such as the default `22%`, draws a rounded rectangle.
+- **Text always stays inside the ring.** The defaults (20px label, 64px time, 18px counter)
+  fit `25:00` in a 300 × 300 timer. If a line would cross the ring, because of a long label,
+  a wide font, a big size or a circle ring, that line shrinks just enough to fit. It never
+  grows past the size you set, and a label too long even at half size ends in "…".
+- **Fallback username** colors a viewer's name when they have no Twitch chat color, and always
+  colors the focus row's tint and its **Active** / **Started** labels.
+- **Bullet** settings show only while **Checkboxes** is off. The tick and the bullet come from
+  a fixed set of icons: dot, circle, check, check in circle, check in square, star, sparkles,
+  arrow, chevron, paw print, heart, flame, lightning, or none.
+
+Two resets put values back to the **Default** theme, in your edits only: a section's **⋯**
+menu → **Reset section** resets that section of that overlay, and **Theme options** (the
+**⋯** beside the page title) → **Reset theme to Default** resets both overlays' styles,
+leaving phase labels alone. Both ask first.
+
+### Phase labels
+
+The **Phase labels** tab sets the text for each of the seven phases:
+
+| Phase | Default label |
+| --- | --- |
+| Idle | Resting |
+| Starting | Pack Gathering |
+| Focus | On the Hunt |
+| Break | Den Rest |
+| Long break | Pack Slumber |
+| Paused | Paws'd |
+| Finished | Hunt Complete |
+
+Each label holds up to 16 characters (an emoji counts as one) and 48 bytes, so it fits inside
+the ring. The field shows a counter as you get close.
+
+## Preview
+
+The preview is a 16:9 stream canvas, 1920 × 1080, scaled down to fit, with both overlays at
+their real size in a usual spot: the task list down the left side and the timer at the top
+right. It shows a sample session (tasks and a countdown) rather than your live data.
+
+- **Timer** and **Tasks** above the canvas pick the source you're looking at; it gets an
+  outline, as OBS marks a selected source.
+- The backdrop buttons switch the scene behind the overlays: dark, light, bright (a sunny
+  camera feed, the hardest case for light text) or a checkerboard that shows what is
+  transparent.
+- Under the canvas, **Play** runs the sample countdown (and **Pause** stops it), the readout
+  gives the selected source's size, and **Close-up** shows that source alone, larger.
+
+The chip beside the preview reads **Previewing unsaved changes** while your edits differ from
+what's on stream and **Matches the saved theme** once they don't. On a wide window the
+preview stays beside the editor as you scroll; on a narrow one it is a bar under the header,
+collapsed until you click **Show**.
+
+## Save your theme
+
+While you have unsaved edits, a save bar at the bottom of the page says **Unsaved — not on
+stream yet**.
+
+- **Save changes** saves the timer style, task style and phase labels together, and both
+  overlays pick them up within a few seconds.
+- **Reset** discards every edit since your last save. It asks first.
+- **Save changes** stays off while a field holds a value outside its
+  [range](#size-limits); the field says what's wrong.
+- Leaving the page with unsaved edits asks first.
+
+A group of settings you never changed (the ring, the task header, …) follows DireWork's
+defaults when an update changes them. Any group you changed stays exactly as you saved it.
+
+## Size limits
+
+Every size field has a range. The field states it, the arrow keys stop at its ends, and
+**Save changes** stays off until the value fits. rem and em count as 16px, and no size can
+be negative.
+
+| Field | Range |
+| --- | --- |
+| Timer width and height | 120–1200px, 10–100% or 10–100vw/vh |
+| Timer phase label / time / pomo counter | 14–48px / 32–160px / 12–48px, or 2–40vw/vh |
+| Timer text outline | 0–6px |
+| Ring width and ring gap | 0–40px |
+| Task header height / header font | 24–160px / 16–72px |
+| Task font | 16–64px |
+| Lines per task | 1–6 (default 4) |
+| Paddings and margins | 0–48px (the header and task row paddings take up to four values) |
+| Border widths | 0–12px |
+| Corner radii | 0–64px (checkbox 0–32px, timer panel 0–600px) or 0–50% |
+| Task max width | 100–2000px or 10–100% |
+| Checkbox and bullet size / tick size | 12–64px / 8–64px |
+| Scroll speed / loop gap | 1–200 px/s / 0–300px |
+
+A saved value outside its range loads at the nearest end of it.

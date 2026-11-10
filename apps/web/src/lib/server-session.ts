@@ -158,7 +158,7 @@ export async function getInstanceOwned(): Promise<boolean> {
  * Allowed despite the "no module singletons" rule (AGENTS.md "Per-request factories"): it is
  * not db/auth/emitter state and holds nothing from any request, only a fact that is monotone
  * in the app: a claimed instance stays claimed (the only way back is a manual D1 reset,
- * deployment.mdx "Recovering an instance someone else claimed"). A fail-safe `true` (error,
+ * deployment/index.mdx "Recovering an instance someone else claimed"). A fail-safe `true` (error,
  * timeout, malformed body) never sets it, so an api blip can't hide the claim page for the
  * isolate's lifetime.
  */

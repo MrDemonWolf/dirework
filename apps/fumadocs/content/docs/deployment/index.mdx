@@ -1,0 +1,195 @@
+---
+title: Deploy on Cloudflare
+description: DireWork runs in your own Cloudflare account as two Workers and a D1 database, within the free plan. Pick one of the two ways to deploy it, then claim it with Twitch.
+---
+
+import { Tab, Tabs } from "fumadocs-ui/components/tabs";
+
+You deploy DireWork to your own Cloudflare account and run it yourself: two Workers and one
+D1 (SQLite) database, all on Cloudflare's free plan within your account's quotas. There is no
+server or Docker to maintain, and no paid Cloudflare service is required. The GitHub Actions
+path also adds one small `alchemy-state` Worker that stores its deploy state.
+
+DireWork is always self-hosted. MrDemonWolf, Inc. does not offer a hosted or managed
+service.
+
+This page compares the two ways to deploy and holds the checklist for after you're live.
+Each path has its own step-by-step page.
+
+## Choose how to deploy
+
+<DeployToCloudflare />
+
+| Aspect             | Deploy to Cloudflare button (beta)                                   | GitHub Actions                                              |
+| ------------------ | -------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Status             | Beta: its config and both Worker bundles are checked in CI, but it has not run end to end on a live account | Fully supported: DireWork's own instance deploys this way |
+| What you set up    | A Twitch app, then two Twitch keys on Cloudflare's deploy page        | A fork, a Cloudflare API token, seven secrets and two variables |
+| Your copy          | A new repository Cloudflare creates for you (a clone, not a fork)     | A fork of `mrdemonwolf/dirework`                            |
+| What deploys it    | Cloudflare Workers Builds, on every push to `main`                    | The Deploy workflow with Alchemy, on every push to `main`   |
+| Checks             | A smoke check after each deploy                                       | Lint, type checks, tests, build and browser tests before each deploy, a smoke check after |
+| Random secrets     | None to make: the first build generates them                         | Four you generate and keep as GitHub secrets                |
+| Extra resources    | None                                                                  | The `alchemy-state` Worker                                  |
+| Updates            | Pull from DireWork with `git`                                         | **Sync fork** on GitHub                                     |
+
+Choose **GitHub Actions** for the supported path, or if you plan to change the code: every
+change is tested before it deploys. Choose the **button** for the fewest steps, if you accept a
+beta.
+
+<Cards>
+  <Card
+    title="Deploy to Cloudflare button (beta)"
+    description="Click, keep the default names, paste your Twitch app's client ID and secret."
+    href="/docs/deployment/one-click"
+  />
+  <Card
+    title="Deploy with GitHub Actions"
+    description="Fork, add a Cloudflare token and your secrets, run the Deploy workflow."
+    href="/docs/deployment/github-actions"
+  />
+</Cards>
+
+<Callout type="warn">
+  **Pick one path per instance and stay on it.** Alchemy (GitHub Actions) and Wrangler (the
+  button) record applied database migrations in incompatible ways, so an instance can't move
+  to the other path. To change paths, deploy a new instance.
+</Callout>
+
+## Quick start
+
+Both paths end the same way: you open your web app and **Claim with Twitch** the moment the
+first deploy finishes.
+
+Every `<your-subdomain>` in these pages is your workers.dev subdomain: Cloudflare dashboard →
+**Workers & Pages** → the **Subdomain** in the account details (for example `alice` in
+`alice.workers.dev`). A new account picks one the first time it opens Workers & Pages, so open
+it once before you start.
+
+<Tabs items={["Deploy button", "GitHub Actions"]}>
+<Tab value="Deploy button">
+
+1. Create a Twitch app whose redirect URLs use `https://dirework.<your-subdomain>.workers.dev`.
+2. Click **Deploy to Cloudflare**, keep the default names, and paste the Twitch client ID and
+   secret.
+3. Watch the build. When it finishes, open `https://dirework.<your-subdomain>.workers.dev` and
+   claim it.
+
+Full steps: [Deploy to Cloudflare button](/docs/deployment/one-click).
+
+</Tab>
+<Tab value="GitHub Actions">
+
+1. Fork DireWork and create a Cloudflare API token.
+2. Add both redirect URLs to your Twitch app.
+3. Add seven secrets and two variables to your fork.
+4. Enable Actions, run **Deploy**, and claim the instance when the run turns green.
+
+Full steps: [Deploy with GitHub Actions](/docs/deployment/github-actions).
+
+</Tab>
+</Tabs>
+
+Then connect your bot account and add the overlays: [Your first stream](/docs/first-stream).
+
+## Claim your instance immediately
+
+Until someone signs in, the instance is unclaimed, and the first Twitch account to sign in,
+anyone's, becomes its permanent owner. workers.dev addresses are predictable, so sign in the
+moment the first deploy finishes and don't share the URL before then.
+
+When the Dashboard greets you by your own Twitch name, you're safe: every later sign-in by
+another account is refused with "This DireWork already belongs to a different Twitch
+account." If someone else got there first, follow
+[Recovering an instance someone else claimed](#recovering-an-instance-someone-else-claimed).
+
+## What gets deployed
+
+| Piece                                         | Where                                              | What it does                                                                 |
+| --------------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `dirework`                                    | `https://dirework.<your-subdomain>.workers.dev`     | The web app: dashboard, setup page, overlays and bot page                    |
+| `dirework-api`                                | `https://dirework-api.<your-subdomain>.workers.dev` | The API: sign-in, dashboard data, bot sign-in, and every overlay and bot page poll |
+| `dirework-db`                                 | Cloudflare D1                                      | Your tasks, timer, settings and sessions                                     |
+| `RL_AUTH`, `RL_BOT`, `RL_TOKEN`, `RL_OVERLAY` | Rate-limit bindings on `dirework-api`              | Brakes on scripted abuse; there is nothing to create                         |
+| `alchemy-state`                               | A Worker, GitHub Actions path only                 | Alchemy's deploy state, in a free-plan SQLite Durable Object                 |
+
+You only ever open the `dirework` address: the web app forwards sign-in and dashboard traffic
+to the API for you. The OBS overlays and the bot page call `dirework-api` directly, so the
+computer that runs OBS must be able to reach both addresses.
+
+The rate limits use namespace ids `3001` to `3004`, which are per account. If another app on
+the same Cloudflare account already uses those ids, the two share counters.
+
+## After you're live
+
+- [ ] Both Twitch redirect URLs point at your `dirework.…workers.dev` address
+- [ ] You claimed the instance with your own streamer account (the Dashboard shows your Twitch
+  name)
+- [ ] Your bot account connects (Dashboard → **Bot**)
+- [ ] One bot page is open: the invisible widget in an OBS browser source or a Moblin widget,
+  or the dock in an OBS custom browser dock or a pinned tab. The bot only listens to chat while
+  it's open. A second copy stands by without joining chat and costs about 30 Worker requests an
+  hour ([one bot page at a time](/docs/bot#one-bot-page-at-a-time)).
+- [ ] The timer and task list overlays show up in OBS
+- [ ] A real chat command adds a task, and a timer cycle advances in OBS
+- [ ] Bot and overlay URLs are kept private and reset after any suspected leak
+- [ ] Your GitHub and Cloudflare accounts use MFA and least-privilege access
+- [ ] GitHub secret scanning and push protection are on for your repository
+- [ ] GitHub Actions path: `main` is protected and requires the Verify and CodeQL workflows
+  before merge, and the deploy secrets exist only as GitHub secrets
+- [ ] Button path: preview builds are off ([why](/docs/deployment/one-click#after-the-first-deploy))
+- [ ] [Monitoring](/docs/deployment/free-plan-limits#monitoring) is set up and the
+  [recovery checks](/docs/deployment/updating#recovery-checks) are done
+
+## Free plan limits
+
+DireWork fits Cloudflare's free plan, but its quotas are shared by every Worker on your
+account: 100,000 Worker requests and 5 million D1 rows read a day. The two OBS overlays alone
+use about 1,400 requests an hour. [Free plan limits](/docs/deployment/free-plan-limits) breaks
+down what each part costs and how to monitor it.
+
+## Updating your instance
+
+New DireWork releases reach your instance when your copy's `main` changes: **Sync fork** on
+the GitHub Actions path, a `git pull` from DireWork on the button path. Read the release notes
+first. [Update and roll back](/docs/deployment/updating) has the steps for both paths, rolling
+back and backups.
+
+## Recovering an instance someone else claimed
+
+DireWork has no in-app way to transfer ownership: the instance counts as claimed while the
+D1 `user` table has **any** row, and the sign-in hook refuses every new account after that.
+So if the Dashboard shows someone else's Twitch name (or your own sign-in fails with "This
+DireWork already belongs to a different Twitch account"), reset the owner in D1 and claim
+it again.
+
+1. **Back up first** (optional but cheap):
+   `bunx wrangler d1 export dirework-db --remote --output=dirework-backup.sql`
+2. **Delete the other account and everything it could reuse.** Run this from a clone of
+   the repo, logged in to the same Cloudflare account (`bunx wrangler login`), or paste the
+   SQL into Cloudflare dashboard → **Storage & Databases → D1 → `dirework-db` → Console**:
+
+   ```bash
+   bunx wrangler d1 execute dirework-db --remote --command "DELETE FROM session; DELETE FROM account; DELETE FROM verification; DELETE FROM user; DELETE FROM bot_account; DELETE FROM instance_config;"
+   ```
+
+   | Statement                     | Why                                                                                                                                                                                           |
+   | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | `DELETE FROM session`         | signs the other account out everywhere                                                                                                                                                        |
+   | `DELETE FROM account`         | removes its Twitch sign-in link                                                                                                                                                               |
+   | `DELETE FROM verification`    | drops any half-finished OAuth sign-in state                                                                                                                                                   |
+   | `DELETE FROM user`            | empties the owner table, so the next sign-in claims the instance                                                                                                                              |
+   | `DELETE FROM bot_account`     | disconnects any bot account they connected                                                                                                                                                    |
+   | `DELETE FROM instance_config` | discards the overlay and bot URLs they could see, plus the cached chat channel (`channel_login`) that would still point your bot at *their* channel. Fresh URLs are generated on your next sign-in |
+
+3. **Sign in immediately** at `https://dirework.<your-subdomain>.workers.dev/setup` with
+   your streamer account: the setup screen is back, and the first sign-in claims it again.
+   Open `/setup` directly: the home page remembers that the instance was claimed, so until
+   the web worker's instances recycle or you next deploy, `/` may still show the "already
+   claimed" landing.
+4. **Re-copy your OBS URLs.** The timer overlay, task overlay and bot page URLs all changed
+   in step 2, so update each OBS browser source (Dashboard → **OBS sources**, Dashboard →
+   **Bot**), then reconnect your bot account.
+5. **Review what they could have changed:** timer and task styles, bot commands, aliases,
+   message templates, and the task list. The reset above deliberately keeps those rows so
+   your own settings survive; to wipe them too, also run
+   `DELETE FROM timer_config; DELETE FROM timer_style; DELETE FROM task_style; DELETE FROM bot_config; DELETE FROM task;`
+   (defaults are recreated on sign-in).

@@ -1,0 +1,89 @@
+---
+title: About DireWork
+description: Why DireWork exists, the principles behind it, and how its two Workers, its database, the overlays and the bot page fit together.
+---
+
+DireWork is a personal open-source project by MrDemonWolf, built for co-working and
+body-doubling streams. On those streams the streamer works on camera and viewers work along at
+home. A shared focus timer and a task list that chat fills in keep everyone on the same rhythm.
+
+This page is background. You don't need it to set up a stream; for that, start with
+[Deploy on Cloudflare](/docs/deployment).
+
+DireWork is free under the MIT license. There is no paid tier and no hosted version.
+
+## Principles
+
+- **Always self-hosted.** You deploy DireWork to your own Cloudflare account and run it
+  yourself. Your data stays in your account. MrDemonWolf, Inc. does not offer hosted instances
+  or a managed service.
+- **One owner per instance.** One instance serves one streamer and one Twitch channel. The first
+  Twitch account to sign in owns it, and nobody else can sign in after that. Viewers use chat and
+  never need an account. If someone else claimed your instance first, see
+  [Recovering an instance someone else claimed](/docs/deployment#recovering-an-instance-someone-else-claimed).
+- **Free plan first.** Every feature runs on Cloudflare's free Workers and D1 plans, and no
+  required feature needs a paid plan. That shapes the design: overlays check for changes
+  every 5 seconds instead of holding a connection open, and cleanup such as deleting finished
+  tasks happens during writes the app makes anyway, not on a schedule. The free plan's quotas
+  are shared by everything on your Cloudflare account, so they still set a limit; see
+  [Free plan limits](/docs/deployment/free-plan-limits).
+- **The bot is a browser page.** There is no bot server to run. The bot connects to Twitch chat
+  from a private page you keep open: an invisible widget in OBS or Moblin, or a dock with
+  controls in OBS or a browser tab. When the page closes, the bot goes offline. If two copies are
+  open, one joins chat and the other stands by. See [Bot account and page](/docs/bot).
+
+## How it works
+
+An instance is three pieces on your Cloudflare account:
+
+- **`dirework`**, the web app at `dirework.<your-subdomain>.workers.dev`: the dashboard, Theme
+  Center, bot settings, the overlay pages and the bot page.
+- **`dirework-api`**, the API at `dirework-api.<your-subdomain>.workers.dev`: sign-in with
+  Twitch, the bot account's Twitch connection and the chat command logic.
+- **`dirework-db`**, a Cloudflare D1 (SQLite) database: your settings, tasks, timer and daily
+  stats.
+
+Each part of DireWork uses them differently:
+
+- **Dashboard.** Your browser sends signed-in requests only to `dirework`, which passes them on
+  to `dirework-api`. Your sign-in cookie belongs to the web app's address alone.
+- **Overlays.** OBS loads each overlay page from `dirework`. The page then asks `dirework-api`
+  for the timer or the task list every 5 seconds. The countdown runs in the overlay itself, so
+  those requests only pick up changes.
+- **Bot page.** The page holds the chat connection to Twitch. It sends `dirework-api` only the
+  lines that start with a DireWork command or one of your aliases. The api runs the command
+  against the database and answers with the reply, which the page posts to chat.
+
+## Tech stack
+
+| Layer | Technology |
+| --- | --- |
+| **Framework** | Next.js 16 (App Router, React 19, React Compiler) |
+| **Styling** | Tailwind CSS v4, shadcn/ui components on Base UI |
+| **API** | Hono and tRPC v11, with TanStack React Query in the browser |
+| **Auth** | Better Auth with Twitch sign-in |
+| **Database** | Cloudflare D1 (SQLite) with Drizzle ORM |
+| **Chat bot** | Twitch IRC over WebSocket, from a token-gated browser page |
+| **Runtime** | Cloudflare Workers (the web app through OpenNext) |
+| **Deploy** | Alchemy and GitHub Actions, or Wrangler and Workers Builds for the Deploy to Cloudflare button (beta) |
+| **Fonts** | Montserrat, IBM Plex Sans and IBM Plex Mono, self-hosted |
+| **Docs** | Fumadocs, exported as a static site |
+| **Build and tests** | Turborepo and Bun workspaces, Vitest, Playwright |
+
+## What your instance stores
+
+Everything lives in your own D1 database, and DireWork sends nothing to MrDemonWolf. In short:
+
+- **You:** your Twitch user ID, display name and profile picture link. There is no real email address
+  (DireWork uses a placeholder), and none of your own Twitch tokens are kept.
+- **Your sessions:** 30 days each, without your IP address or browser.
+- **The bot account:** its Twitch tokens. The refresh token never leaves `dirework-api`; the bot
+  page receives only the chat token it needs.
+- **Viewer tasks:** each author's Twitch ID, login, display name and chat color, and the task
+  text. Finished tasks are deleted after 24 hours. With **Who can add tasks** set to
+  **Followers**, DireWork also caches whether a viewer follows you, for up to 7 days.
+- **Your settings and stats:** timer, overlay styles, bot replies, aliases, the block list, and
+  one row of focus stats per day, kept about 400 days.
+
+Chat itself is never saved. The [Privacy Policy](/docs/privacy-policy) template lists every
+field and how long each is kept.

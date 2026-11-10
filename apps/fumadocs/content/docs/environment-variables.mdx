@@ -1,84 +1,111 @@
 ---
 title: Environment variables
-description: All environment variables used by DireWork
+description: Every value DireWork's two Workers read, and where each one comes from on the GitHub Actions path, the Deploy to Cloudflare button and local development.
 ---
 
-DireWork's variables come in two flavors: **app secrets** the app needs to run, and
-**deploy secrets** that only matter when deploying to Cloudflare.
+This page is a reference. You only need it when you set up local development, add an optional
+setting, or debug a deploy: the [deploy guides](/docs/deployment) already list every value
+their path needs. "Web" is the `dirework` Worker, "API" is `dirework-api`.
 
 ## Where they live
 
-| Environment | Where to put them |
+| Where | What goes there |
 | --- | --- |
-| **Local development** | `packages/infra/.env` — copy it from `.env.example`. Alchemy loads this file (plus `apps/web/.env` and `apps/server/.env` if present) when you run `bun run dev`. |
-| **Production** | GitHub **Settings → Secrets and variables → Actions**. Sensitive values go under the **Secrets** tab (`CLOUDFLARE_API_TOKEN`, `ALCHEMY_PASSWORD`, `ALCHEMY_STATE_TOKEN`, `BETTER_AUTH_SECRET`, `PROXY_SECRET`, `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`); the non-secret origins go under the **Variables** tab (`BETTER_AUTH_URL`, `CORS_ORIGIN`). The [deploy workflow](/docs/deployment) reads both on every push to `main`, and fails fast with a clear message if any are missing. |
+| **Local development** | `packages/infra/.env`. Copy the commented template with `cp packages/infra/.env.example packages/infra/.env` from the repo root. `bun run dev` loads it, plus `apps/web/.env` and `apps/server/.env` if they exist. |
+| **GitHub Actions** | Your fork's **Settings → Secrets and variables → Actions**: secrets under **Secrets**, the non-secret origins under **Variables** ([Step 3](/docs/deployment/github-actions#step-3--set-your-github-secrets)). The Deploy workflow passes them to Alchemy on every push to `main`. |
+| **Deploy to Cloudflare button** | The two Twitch keys, typed on Cloudflare's deploy page. The first build generates the other secrets, and the deploy script sets every variable itself on each build. Optional build variables go on `dirework-api` under **Settings → Build**. |
 
-## App secrets
+## App settings
 
-These are what DireWork itself needs to run:
+What the Workers read at runtime. **Required** means a production deploy refuses to run
+without it.
 
-| Variable | Description |
-| --- | --- |
-| `BETTER_AUTH_SECRET` | Secret key for session encryption (min 32 characters — generate with `openssl rand -base64 32`) |
-| `PROXY_SECRET` | Shared secret bound to both workers (min 32 characters — `openssl rand -base64 32`). The web worker signs each browser's IP with it when proxying sign-in and dashboard traffic to the API worker, so the API rate limiter gives every client its own bucket. **Required for production**; local `bun run dev` generates one per run. |
-| `BETTER_AUTH_URL` | The web app's public origin (local: `http://localhost:3001`, production: `https://dirework.<your-subdomain>.workers.dev`) |
-| `CORS_ORIGIN` | Allowed CORS origin — same value as `BETTER_AUTH_URL` |
-| `NEXT_PUBLIC_SERVER_URL` | Public origin of the **API** worker, baked into the web build (local: `http://localhost:3000`). **Local only** — in production Alchemy injects the API worker's resolved URL itself, so you do *not* set this anywhere for a deploy. |
-| `TWITCH_CLIENT_ID` | Twitch application client ID from [dev.twitch.tv](https://dev.twitch.tv/console/apps) |
-| `TWITCH_CLIENT_SECRET` | Twitch application client secret |
+| Variable | Worker | Set at | Default | What it does |
+| --- | --- | --- | --- | --- |
+| `BETTER_AUTH_SECRET` | API | Runtime (secret) | Required | Signs sessions. At least 32 characters (`openssl rand -base64 32`). |
+| `PROXY_SECRET` | Both | Runtime (secret) | Required; `bun run dev` generates one per run | The same value on both Workers. The web app signs each browser's IP with it when it passes sign-in and dashboard traffic to the API, so the API's rate limiter gives every client its own bucket. At least 32 characters. |
+| `BETTER_AUTH_URL` | Both | Runtime | Required | The web app's public origin, such as `https://dirework.<your-subdomain>.workers.dev`. |
+| `CORS_ORIGIN` | API | Runtime | Required | The origin allowed to call the API; always the same value as `BETTER_AUTH_URL`. |
+| `TWITCH_CLIENT_ID` | API | Runtime | Required | Your Twitch app's Client ID, from the [Twitch console](https://dev.twitch.tv/console/apps). |
+| `TWITCH_CLIENT_SECRET` | API | Runtime (secret) | Required | Your Twitch app's Client Secret. |
+| `NEXT_PUBLIC_SERVER_URL` | Web | Build and runtime | Set by the deploy | The API's public origin, baked into the web build. Both deploy paths set it themselves; you only set it for [local development](#example-packagesinfraenv). |
+| `DOCS_URL` | Both | Runtime | `https://dirework.mrdemonwolf.dev` | Your docs site's origin, `https` with no path and no trailing slash. The API's `!dwhelp` reply links to its `/docs/chat-commands`. The web app uses it for the home page's **Deploy your own**, **Read the docs** and **Deploy guide** links, the account menu's **Docs** link, the setup page's recovery link and the "This DireWork belongs to another streamer. Deploy your own →" link a refused sign-in shows. |
+| `PRIVACY_POLICY_URL` | Web | Runtime | Unset | An `https` privacy policy page. When set, the footer links to it. |
+| `TERMS_OF_SERVICE_URL` | Web | Runtime | Unset | An `https` terms page. When set, the footer links to it. |
+| `BUILD_ID` | API | Runtime | Set by the deploy | The deployed commit's short hash. The API sends it with every answer, so overlays and bot pages left open reload once after a deploy. Never set it yourself. |
 
-<Callout>
-  In production, `BETTER_AUTH_URL` and `CORS_ORIGIN` aren't secrets — set them as GitHub
-  repository **Variables** (Settings → Secrets and variables → Actions → Variables). The
-  deploy workflow reads them via `${{ vars.* }}`. Point both at your web origin — swap in
-  your own workers.dev subdomain.
-</Callout>
+If neither legal URL is set, the footer's legal links row is hidden. There is no
+`DATABASE_URL`: the D1 database is bound to the API Worker by the deploy.
+
+## GitHub Actions deploy
+
+Set on your fork, read by the Deploy workflow. The workflow checks every required value,
+secret lengths, that both origins are the same `https` address, that optional URLs use
+`https`, and that the development sign-in is off, before it touches Cloudflare.
+
+| Name | Kind | Required | What it does |
+| --- | --- | --- | --- |
+| `CLOUDFLARE_API_TOKEN` | Secret | Yes | A Cloudflare API token with **Workers** and **D1** edit permissions. |
+| `ALCHEMY_PASSWORD` | Secret | Yes | At least 32 characters; encrypts the secrets in Alchemy's deploy state. Optional for `bun run dev`, which uses a fixed local password when it's unset. |
+| `ALCHEMY_STATE_TOKEN` | Secret | Yes, in CI | At least 32 characters; authenticates the `alchemy-state` Worker. If your account already has that Worker, reuse its token; otherwise generate a new one ([details](/docs/deployment/github-actions#the-alchemy-state-worker)). A local deploy keeps its state in files and doesn't need it. |
+| `BETTER_AUTH_SECRET`, `PROXY_SECRET`, `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` | Secret | Yes | The [app settings](#app-settings) above. |
+| `BETTER_AUTH_URL`, `CORS_ORIGIN` | Variable | Yes | The [app settings](#app-settings) above: both your web origin. |
+| `DOCS_URL`, `PRIVACY_POLICY_URL`, `TERMS_OF_SERVICE_URL` | Variable | No | The [app settings](#app-settings) above. |
+| `UPTIME_API_URL`, `UPTIME_WEB_URL` | Variable | No | Turn on the free uptime probe ([Monitoring](/docs/deployment/free-plan-limits#monitoring)). Only GitHub Actions reads them; they never reach a Worker. |
+| `ALCHEMY_STAGE` | Shell | No | The Alchemy stage `bun run deploy` and `bun run destroy` use. The default is `runner`, the stage CI deploys to. |
 
 <Callout type="warn">
-  **Don't set `NEXT_PUBLIC_SERVER_URL` as a GitHub Variable.** Alchemy resolves the API
-  worker's URL during the deploy and injects it into both the web build and the runtime
-  binding, so a repository Variable is ignored — it looks load-bearing while doing nothing,
-  and a stale value there is misleading when debugging. It is a local-development variable
-  only.
+  **Don't set `NEXT_PUBLIC_SERVER_URL` as a GitHub variable.** Alchemy resolves the API
+  Worker's URL during the deploy and puts it into both the web build and the runtime binding,
+  so a repository variable is ignored, and a stale value there misleads you while debugging.
 </Callout>
 
-## Deploy secrets
+## Deploy to Cloudflare button
 
-Only needed when deploying to Cloudflare (as GitHub secrets, or exported in your shell
-for `bun run deploy` — exported values take precedence over the `.env` files, which hold
-your local development values):
+On the [button path](/docs/deployment/one-click) you type two values: the keys listed in the
+repository's root `.dev.vars.example`, which is where the deploy page reads them from. On every
+build, the deploy script (`packages/infra/workers-builds-deploy.ts`) works out or generates the
+rest:
 
-| Variable | Description |
+| Name | Where it comes from |
 | --- | --- |
-| `CLOUDFLARE_API_TOKEN` | Cloudflare API token with **Workers** and **D1** edit permissions |
-| `ALCHEMY_PASSWORD` | A random string of at least 32 characters (e.g. `openssl rand -base64 32`) — encrypts Alchemy's deploy state |
-| `ALCHEMY_STATE_TOKEN` | Authenticates the account-wide `alchemy-state` CI store worker. Generate a unique token for your state-store operator and reuse it only for apps intentionally sharing that same worker. It is not needed for local deploys, which use filesystem state. |
+| `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` | You, on the deploy page. Cloudflare stores them as secrets on `dirework-api`. |
+| `BETTER_AUTH_SECRET` | Generated on the first build when `dirework-api` has none. |
+| `PROXY_SECRET` | Generated when either Worker lacks it, then set on both Workers. |
+| `BETTER_AUTH_URL`, `CORS_ORIGIN` | The web app's workers.dev origin, or your `BETTER_AUTH_URL` build variable. |
+| `NEXT_PUBLIC_SERVER_URL` | The API's workers.dev origin, or your `DIREWORK_API_URL` build variable. |
+| `BUILD_ID` | The commit being built (its short hash). |
+| `DOCS_URL` | Your `DOCS_URL` build variable, or the public docs. |
+| `DEV_LOGIN` | Always `false`. |
 
-## Optional variables
+The script never replaces a secret that already exists, and it sets each variable above on
+every deploy, so a value typed on a Worker's **Variables and Secrets** page for one of them
+doesn't last. Use these optional **build variables** instead, on `dirework-api` under
+**Settings → Build**:
 
-| Variable | Default | Description |
-| --- | --- | --- |
-| `DOCS_URL` | `https://dirework.mrdemonwolf.dev` | URL to your documentation site. Used by the `!dwhelp` chat command to point viewers at the commands page, and by the home page's "Deploy your own" and "Read the docs" links. |
-| `PRIVACY_POLICY_URL` | _(unset)_ | URL to your Privacy Policy page. When set, a link appears in the web app's footer. |
-| `TERMS_OF_SERVICE_URL` | _(unset)_ | URL to your Terms of Service page. When set, a link appears in the web app's footer. |
-| `SKIP_ENV_VALIDATION` | _(unset)_ | Set to `"true"` during CI or builds to skip env validation when runtime secrets aren't available. You won't need this locally. |
-| `DEV_LOGIN` | _(unset)_ | Server worker; **local development only**. Enables the `POST /api/auth/dev-login` Twitch-less owner-session bypass. Never set in production. |
-| `DEV_LOGIN_SECRET` | _(random per run)_ | Server worker; **local development only**. The secret the dev-login endpoint requires in the `x-dev-login-secret` header. `bun run dev` generates and prints one each run; set it to pin your own. |
-| `NEXT_PUBLIC_DEV_LOGIN` | _(unset)_ | Web build var; **local development only**. Shows the dev-bypass button that calls the dev-login endpoint. Never set in production. |
+| Build variable | What it does |
+| --- | --- |
+| `BETTER_AUTH_URL` | The web app's origin, for a [custom domain](/docs/deployment/one-click#use-a-custom-domain). |
+| `DIREWORK_API_URL` | The API's origin, for a custom domain. |
+| `DOCS_URL`, `PRIVACY_POLICY_URL`, `TERMS_OF_SERVICE_URL` | Passed on to the Workers that read them (see [App settings](#app-settings)). |
 
-The legal-page URLs are read by the **web** worker. Set them in `apps/web/.env` for
-local development or as GitHub repository Variables for production; the deploy workflow
-validates and forwards them. If neither is set, the footer's legal links row is hidden.
+Every origin must use `https`, with no path and no trailing slash.
 
-<Callout>
-  Access to DireWork is single-owner: the first Twitch account to sign in claims the
-  instance, and no one else can take it over. There's no separate allowlist to configure,
-  so claim a new instance as soon as it's deployed — until then anyone with the URL can.
-  See [Recovering an instance someone else
-  claimed](/docs/deployment#recovering-an-instance-someone-else-claimed).
-</Callout>
+## Local development and CI only
+
+| Variable | Worker | Default | What it does |
+| --- | --- | --- | --- |
+| `DEV_LOGIN` | API | Unset | Enables the Twitch-less `POST /api/auth/dev-login` owner-session bypass. **Never in production:** both deploy paths refuse or force it off. |
+| `DEV_LOGIN_SECRET` | API | Random per run | The secret the dev-login endpoint requires in its `x-dev-login-secret` header. `bun run dev` generates and prints one each run; set it to pin your own. |
+| `NEXT_PUBLIC_DEV_LOGIN` | Web (build) | Unset | Shows the dev-bypass button that calls the dev-login endpoint. **Never in production.** |
+| `SKIP_ENV_VALIDATION` | Web (build) | Unset | Any value skips the web app's environment check (`packages/env/src/web.ts`), for CI builds and type checks that have no real values. The button path removes it for the real web build. You won't need it locally. |
+| `DIREWORK_DEPLOY_DRY_RUN` | Button deploy script | Unset | `1` runs the button's deploy script with no network: both Workers are bundled with `wrangler deploy --dry-run` and nothing is deployed. CI's Verify workflow runs it as `tsx workers-builds-deploy.ts` in `packages/infra` (`bun run deploy` runs Alchemy outside Workers Builds). |
+| `DIREWORK_DEPLOY_SKIP_WEB_BUILD` | Button deploy script | Unset | With the dry run, `1` reuses the web build that is already there. |
 
 ## Example `packages/infra/.env`
+
+The template, `packages/infra/.env.example`, explains every line. For local development you
+edit only these:
 
 ```bash
 # Authentication (min 32 chars — generate with: openssl rand -base64 32)
@@ -86,35 +113,16 @@ BETTER_AUTH_SECRET="<your-secret-here>"
 
 # Public URL of the WEB worker (the browser-facing origin)
 BETTER_AUTH_URL="http://localhost:3001"
-
-# CORS allowed origin (same as BETTER_AUTH_URL)
 CORS_ORIGIN="http://localhost:3001"
+
+# Public URL of the API worker
+NEXT_PUBLIC_SERVER_URL="http://localhost:3000"
 
 # Twitch OAuth (from dev.twitch.tv)
 TWITCH_CLIENT_ID="your_client_id_here"
 TWITCH_CLIENT_SECRET="your_client_secret_here"
-
-# Documentation site URL (used by the !dwhelp chat command)
-# DOCS_URL="http://localhost:4000"
 ```
 
-## Production notes
-
-For production deployments:
-
-- Generate **fresh** secrets for production — never reuse the ones from your computer
-- `BETTER_AUTH_URL` and `CORS_ORIGIN` must point at your web worker
-  (`https://dirework.<your-subdomain>.workers.dev`) — set as GitHub repository
-  **Variables**, read by the deploy workflow via `${{ vars.* }}`
-- Two more repository **Variables**, `UPTIME_API_URL` and `UPTIME_WEB_URL`, turn on the
-  free uptime probe. Only GitHub Actions reads them — they never reach a worker (see
-  [Monitoring](/docs/deployment#monitoring))
-- Do **not** set `NEXT_PUBLIC_SERVER_URL` for production — Alchemy injects the API
-  worker's URL itself (see the warning above)
-- The deploy workflow validates required values, secret lengths, same-origin HTTPS URLs,
-  optional external URLs, and disabled development-login flags before deploying
-- There is no `DATABASE_URL` — the D1 database is created and bound automatically by Alchemy
-- Update the Twitch OAuth redirect URLs to match your workers.dev domain (see [Twitch integration setup](/docs/twitch-oauth))
-- Protect `main` and require the Verify and CodeQL workflows before merge
-- Enable GitHub secret scanning and push protection
-- Treat bot and overlay URLs as bearer credentials and regenerate them after disclosure
+Production always gets fresh secrets: never reuse the ones from your computer. Access is
+single-owner, claimed by the first Twitch sign-in, so claim a new instance the moment it's
+deployed ([why](/docs/deployment#claim-your-instance-immediately)).

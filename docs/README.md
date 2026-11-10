@@ -1,7 +1,7 @@
 # Documentation map
 
 - [User guides](../apps/fumadocs/content/docs/index.mdx): setup, Twitch, OBS and commands.
-- [Deployment and recovery](../apps/fumadocs/content/docs/deployment.mdx): deploy an instance,
+- [Deployment and recovery](../apps/fumadocs/content/docs/deployment/index.mdx): deploy an instance,
   monitor it, understand quotas and recover data.
 - [Production readiness](production-readiness.md): operator checklist, the Workers CPU
   baseline and evidence limits.
