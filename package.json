@@ -37,14 +37,40 @@
     }
   },
   "type": "module",
+  "cloudflare": {
+    "bindings": {
+      "DB": {
+        "description": "The D1 database that holds your tasks, timer and settings. Keep the suggested name `dirework-db`. The first build applies its migrations."
+      },
+      "TWITCH_CLIENT_ID": {
+        "description": "The **Client ID** of your Twitch app. Create one at [dev.twitch.tv/console/apps](https://dev.twitch.tv/console/apps) with the client type *Confidential* and these two OAuth redirect URLs, using your workers.dev subdomain: `https://dirework.<your-subdomain>.workers.dev/api/auth/callback/twitch` and `https://dirework.<your-subdomain>.workers.dev/api/bot/callback/twitch`."
+      },
+      "TWITCH_CLIENT_SECRET": {
+        "description": "The **Client Secret** of the same Twitch app (Twitch shows it once, under *New Secret*). Stored as an encrypted secret on the `dirework-api` Worker."
+      },
+      "RL_AUTH": {
+        "description": "Rate limit for sign-in and OAuth callbacks (20 requests a minute)."
+      },
+      "RL_BOT": {
+        "description": "Rate limit for the bot page (300 requests a minute)."
+      },
+      "RL_TOKEN": {
+        "description": "Rate limit for token checks on public pages (60 requests a minute)."
+      },
+      "RL_OVERLAY": {
+        "description": "Rate limit for OBS overlay polling (120 requests a minute)."
+      }
+    }
+  },
   "scripts": {
     "dev": "turbo run dev",
     "e2e": "bun run --cwd packages/e2e e2e",
+    "e2e:docs": "bun run --cwd packages/e2e e2e:docs",
     "screenshots:capture": "bun run --cwd packages/e2e screenshots:capture",
     "e2e:install": "bun run --cwd packages/e2e e2e:install",
     "e2e:install-deps": "bun run --cwd packages/e2e e2e:install-deps",
     "recovery:check": "bun run --cwd packages/e2e recovery:check",
-    "build": "turbo run build",
+    "build": "bun packages/infra/root-build.ts",
     "check-types": "turbo run check-types",
     "test": "turbo run test",
     "test:coverage": "turbo run test:coverage --concurrency=1",

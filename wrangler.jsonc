@@ -1,0 +1,57 @@
+// The api Worker (`dirework-api`) as the Deploy to Cloudflare button sees it. It exists
+// for the button only (beta, apps/fumadocs/content/docs/deployment/one-click.mdx):
+// Cloudflare reads this file to provision the D1 database and the rate limits and to
+// connect Workers Builds to this Worker, and `bun run deploy` then runs
+// packages/infra/workers-builds-deploy.ts, which deploys this Worker AND the web Worker.
+//
+// Alchemy (`bun run dev`, `bun run deploy` outside Workers Builds, deploy.yml) never
+// reads it: packages/infra/alchemy.run.ts is the source of truth, and
+// packages/infra/__tests__/wrangler-config.test.ts holds this file to it.
+//
+// wrangler finds this file by walking up from its working directory, so a wrangler run
+// in a directory without its own config reads it too: apps/server's `build` dry run (its
+// flags set the name, entry and date; the bundle is byte-identical either way) and the
+// platform proxy `next dev` starts in apps/web when Alchemy has not written
+// apps/web/wrangler.jsonc (it then just sees DB and the RL_* bindings, which the web app
+// never reads), and OpenNext's build there (CI, Workers Builds), which reads only the
+// compatibility date, for a log line, and `assets`, which this file leaves unset. The
+// e2e, smoke, budget and Workers Builds deploy runs all pass an explicit `-c`.
+//
+// No `vars` block on purpose: the deploy page would offer every var as an editable
+// field (DEV_LOGIN must never be one). The deploy script passes each var with --var.
+{
+  "$schema": "apps/server/node_modules/wrangler/config-schema.json",
+  "name": "dirework-api",
+  "main": "apps/server/src/index.ts",
+  // COMPATIBILITY_DATE in packages/infra/deploy-config.ts.
+  "compatibility_date": "2026-04-24",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  // Alchemy's previewSubdomains: false. Version and preview URLs stay off.
+  "preview_urls": false,
+  // Vars set on the dashboard survive a deploy; the deploy script still passes every one.
+  "keep_vars": true,
+  // Invocation logs and traces persist full URLs, which carry bot/overlay tokens and
+  // OAuth codes. Only the app's own redacted console JSON is collected.
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "invocation_logs": false },
+    "traces": { "enabled": false }
+  },
+  // No database_id: the button creates the database and writes its id into your copy of
+  // this file; until then wrangler finds the database by its name.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "dirework-db",
+      "migrations_dir": "packages/db/src/migrations"
+    }
+  ],
+  // The four buckets alchemy.run.ts defines (namespace ids are account-wide).
+  "ratelimits": [
+    { "name": "RL_AUTH", "namespace_id": "3001", "simple": { "limit": 20, "period": 60 } },
+    { "name": "RL_BOT", "namespace_id": "3002", "simple": { "limit": 300, "period": 60 } },
+    { "name": "RL_TOKEN", "namespace_id": "3003", "simple": { "limit": 60, "period": 60 } },
+    { "name": "RL_OVERLAY", "namespace_id": "3004", "simple": { "limit": 120, "period": 60 } }
+  ]
+}

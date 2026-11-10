@@ -16,6 +16,8 @@ build
 .env*
 !.env.example
 .dev.vars*
+# The Deploy to Cloudflare button's secret prompts (no values).
+!.dev.vars.example
 .wrangler
 
 # Private keys and certificate bundles

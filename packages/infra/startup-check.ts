@@ -14,7 +14,8 @@
  *
  * Each worker is bundled into an upload file (`wrangler deploy --dry-run
  * --outfile`), the same bundle bundle-budget.ts measures, and profiled from it:
- * - api: the server's `build` script flags (apps/server/package.json).
+ * - api: the server's `build` script flags (apps/server/package.json), with an
+ *   explicit empty config (apiStartupArgs says why).
  * - web: webDryRunConfig, the smoke check's config minified like Alchemy's upload.
  *
  * The pure parts are unit-tested; main() runs only when this file is the
@@ -98,6 +99,21 @@ export function apiDryRunArgs(outfile: string): string[] {
   ];
 }
 
+/** The api's own config for the startup profile: nothing but the flags above. */
+export const API_STARTUP_CONFIG = {};
+
+/**
+ * apiDryRunArgs with an explicit config holding API_STARTUP_CONFIG. Without `-c`, wrangler
+ * looks for a config from the entry's directory up and finds the repo-root wrangler.jsonc
+ * (the Deploy to Cloudflare button's api Worker). Its D1 binding has no database_id, so
+ * the upload file would carry an "inherit" DB binding, which `wrangler check startup`
+ * refuses ("bindings that cannot be reproduced locally"). The bundle is byte-identical
+ * either way; only the upload's binding list differs.
+ */
+export function apiStartupArgs(outfile: string, configPath: string): string[] {
+  return [...apiDryRunArgs(outfile), "-c", configPath];
+}
+
 /** Run wrangler and return its output; throw with the tail of it on failure. */
 function runWrangler(bin: string, args: string[], cwd: string): string {
   const result = spawnSync(bin, args, {
@@ -150,8 +166,12 @@ function main(): void {
       webConfig,
       JSON.stringify(webDryRunConfig({ webDir, compatibilityDate: COMPATIBILITY_DATE }), null, 2),
     );
+    const apiConfig = path.join(dir, "api.wrangler.json");
+    writeFileSync(apiConfig, JSON.stringify(API_STARTUP_CONFIG));
     const times = {
-      api: measureStartup(bin, dir, "api", path.join(repoRoot, "apps/server"), apiDryRunArgs),
+      api: measureStartup(bin, dir, "api", path.join(repoRoot, "apps/server"), (outfile) =>
+        apiStartupArgs(outfile, apiConfig),
+      ),
       web: measureStartup(bin, dir, "web", webDir, (outfile) => [
         "deploy",
         "--dry-run",

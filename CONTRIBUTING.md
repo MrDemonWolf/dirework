@@ -30,12 +30,12 @@ when changing UI; regenerate its outputs with `bun run tokens` after editing tok
 3. **Configure environment variables**:
 
    ```bash
-   cp .env.example packages/infra/.env
+   cp packages/infra/.env.example packages/infra/.env
    ```
 
    The file must live at `packages/infra/.env` — Alchemy loads it (and also
    `apps/web/.env` / `apps/server/.env` if present); a repo-root `.env` is never
-   read. Fill in the required values — see `.env.example` for descriptions.
+   read. Fill in the required values — see `packages/infra/.env.example` for descriptions.
 
 4. **Start the dev server**:
 
@@ -95,7 +95,7 @@ bun run recovery:check
 ```
 
 It does not access production or prove Cloudflare Time Travel. See the deployment guide's
-[recovery checks](apps/fumadocs/content/docs/deployment.mdx#recovery-checks) before operating
+[recovery checks](apps/fumadocs/content/docs/deployment/updating.mdx#recovery-checks) before operating
 on a real database.
 
 Run the dependency audit and lint gate:

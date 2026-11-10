@@ -153,7 +153,11 @@ export function getDevLoginSettings(env: DeployEnvironment, argv: readonly strin
   } as const;
 }
 
-function validateOrigin(name: string, value: string, errors: string[]): URL | null {
+/**
+ * Push a redacted error unless `value` is a bare https origin. Shared with the Deploy to
+ * Cloudflare path (workers-builds.ts), which validates its own origins the same way.
+ */
+export function validateOrigin(name: string, value: string, errors: string[]): URL | null {
   try {
     const url = new URL(value);
     if (url.protocol !== "https:") {
@@ -172,7 +176,12 @@ function validateOrigin(name: string, value: string, errors: string[]): URL | nu
   }
 }
 
-function validateOptionalHttpsUrl(name: string, value: string | undefined, errors: string[]): void {
+/** Push a redacted error when an optional URL is set but not https (also workers-builds.ts). */
+export function validateOptionalHttpsUrl(
+  name: string,
+  value: string | undefined,
+  errors: string[],
+): void {
   if (!value) return;
   try {
     const url = new URL(value);

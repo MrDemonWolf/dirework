@@ -16,8 +16,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Code scanning is free only on public repositories. A private copy (the Deploy
+  # to Cloudflare button can make one) skips both jobs instead of failing them.
+  # A scheduled run's event carries no repository, and `null == false` is true in
+  # an expression, so the weekly scan is limited to upstream by name instead.
   analyze:
     name: Analyze JavaScript and TypeScript
+    if: github.event.repository.private != true && (github.event_name != 'schedule' || github.repository == 'mrdemonwolf/dirework')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -42,6 +47,7 @@ jobs:
   # unchanged. Covers workflow injection / untrusted checkout in .github/workflows.
   analyze-actions:
     name: Analyze GitHub Actions
+    if: github.event.repository.private != true && (github.event_name != 'schedule' || github.repository == 'mrdemonwolf/dirework')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

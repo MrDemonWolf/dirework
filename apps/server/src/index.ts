@@ -145,9 +145,13 @@ app.use("/trpc/*", (c, next) =>
   })(c, next),
 );
 
-app.get("/", (c) => {
-  return c.text("OK");
-});
+/**
+ * The api origin serves no page, so a person who opens it (the Deploy to Cloudflare
+ * page's "Visit" link opens this Worker, the one it connected) is sent to the web app.
+ * The target is the configured web origin, never anything from the request, so this can
+ * never be an open redirect. Liveness lives at /health.
+ */
+app.get("/", (c) => c.redirect(env.BETTER_AUTH_URL, 302));
 
 /**
  * Last-resort error handler. Logs a REDACTED record (error name only — never

@@ -94,6 +94,17 @@ jobs:
         if: ${{ inputs.run-build || inputs.upload-docs }}
         working-directory: packages/infra
         run: node ./node_modules/.bin/tsx bundle-budget.ts
+      # The Deploy to Cloudflare button's path (packages/infra/workers-builds-deploy.ts)
+      # as a dry run over the bundle built above: the root wrangler.jsonc must parse,
+      # and both Workers must bundle through wrangler the way a Workers Builds deploy
+      # uploads them. No account, network or secret; nothing is uploaded.
+      - name: Deploy to Cloudflare button dry run
+        if: ${{ inputs.run-build || inputs.upload-docs }}
+        working-directory: packages/infra
+        env:
+          DIREWORK_DEPLOY_DRY_RUN: "1"
+          DIREWORK_DEPLOY_SKIP_WEB_BUILD: "1"
+        run: node ./node_modules/.bin/tsx workers-builds-deploy.ts
       # What a browser downloads, per route: the first-load chunks Next listed in
       # .next/diagnostics/route-bundle-stats.json during build:worker, gzipped and
       # summed, each route held to its budget (packages/infra/client-budget.ts).
