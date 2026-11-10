@@ -1,106 +1,138 @@
 ---
 title: Privacy Policy
-description: Default data handling for independently operated, self-hosted DireWork instances.
+description: What the DireWork software stores, what this docs site collects, and who is responsible for each. It describes DireWork as shipped, so a streamer can link it from their own instance.
 ---
 
-**Last updated:** October 8, 2026
+**Last updated:** November 9, 2026 · [What changed](#changes)
 
-## Introduction
-
-DireWork is always self-hosted, open-source software. MrDemonWolf, Inc. provides the software, not hosted instances or a managed hosting service. Each instance is independently deployed and operated. This policy describes the software's default data handling; the operator of the instance you use is the data controller responsible for its configuration, retention, and legal obligations.
-
-## Who Operates This Instance
-
-<Callout type="warn">
-**Instance operators:** Replace this section with your name or organization and contact details before deploying. Users should know who is responsible for this instance.
+<Callout type="info" title="The short version">
+- DireWork is software that each streamer runs on their own Cloudflare account. MrDemonWolf, Inc. writes it but hosts it for no one, and the software sends nothing to MrDemonWolf, Inc.
+- An instance stores the streamer's Twitch name and avatar, the bot account's chat login, and the tasks viewers add with chat commands. Finished tasks are deleted about a day later.
+- The bot reads chat inside the streamer's own browser or OBS. Only lines that start with a DireWork command leave it. DireWork keeps what a command creates, like a task, never the chat itself.
+- There are no analytics, ads or tracking scripts, in the app or on this docs site.
+- Questions about a stream's data go to that streamer, who operates the instance.
 </Callout>
 
-## Eligibility
+## Who is responsible
 
-You must be at least **13 years old** to use DireWork, consistent with [Twitch's minimum age requirement](https://www.twitch.tv/p/en/legal/terms-of-service/). If you are under 18, you must have the consent of a parent or legal guardian to use this service.
+Each part of DireWork has a different owner. MrDemonWolf, Inc. runs this docs site, and each instance is run by the streamer who deployed it.
 
-## Data Stored by Your Instance
-
-The following data may be stored in the instance's Cloudflare D1 database.
-
-### Authentication Data
-
-- **Twitch user ID, username, display name, and profile image URL** — retrieved through Twitch OAuth when the owner signs in.
-- **Session records and cookies** — used to keep the owner signed in. Session cookies are secure, HTTP-only, and SameSite Lax in production; sessions expire after 30 days. Session records do not include the owner's IP address or browser user agent.
-
-Owner sign-in requests only Twitch's `openid` scope, not the `user:read:email` scope, so Twitch does not share the owner's email address with DireWork. (The sign-in library's standard request still lists the email field, but Twitch leaves it out without that scope, and DireWork would ignore it anyway.) DireWork does not keep the owner's Twitch OAuth access, refresh, or ID tokens. A placeholder address derived from the Twitch user ID fills the required email field.
-
-### Bot Account Data
-
-- **Bot Twitch user ID and username** — identifying the connected bot.
-- **Bot OAuth access and refresh tokens** — credentials that let the bot read and send chat messages. They are stored in D1. The refresh token never leaves the server; an access token is returned only to a caller that presents the bot console bearer token and needs to open the Twitch chat connection.
-
-### Configuration and Task Data
-
-- Timer settings, overlay styles, phase labels, bot command settings, aliases, and response templates.
-- Tasks submitted through Twitch chat, including the author's Twitch user ID, login name, display name, and chat color; the task text and status; and when each task was created and completed.
-- A block list of Twitch login names whose chat commands the bot ignores, added by the owner or a channel moderator (`!block`), and whether the bot is muted.
-
-### Bearer Tokens
-
-Random bot and overlay tokens are stored so OBS and the bot console can use token-gated pages without an owner session. Anyone who obtains one of these URLs can use that page until the operator regenerates its token.
-
-## Operational Logs and Metrics
-
-DireWork does not include product analytics, advertising trackers, or third-party tracking scripts. It does emit limited operational logs and metrics to the operator's Cloudflare Workers account so failures and abuse can be diagnosed. The application uses fixed event names and status labels and is designed not to record request bodies, authorization headers, session cookies, bearer tokens, OAuth tokens, or Twitch chat messages.
-
-Cloudflare may also process ordinary network and request metadata as the hosting provider. What is retained and who can access it depends on the instance operator's Cloudflare plan and logging configuration.
-
-Twitch chat messages are not persisted by DireWork. A command can still create or update a stored task, and the resulting task text is retained as described above.
-
-## How Data Is Used
-
-Data is used only to authenticate the owner, operate the Twitch bot, execute timer and task commands, save configuration, render overlays, prevent abuse, and diagnose service failures. DireWork does not use stored data for advertising or user profiling.
-
-## Third-Party Services
-
-- **Twitch** ([id.twitch.tv](https://id.twitch.tv), [api.twitch.tv](https://api.twitch.tv), and Twitch IRC) provides authentication, bot authorization, profile data, and chat transport. Twitch processes data under its [Privacy Notice](https://www.twitch.tv/p/en/legal/privacy-notice/).
-- **Cloudflare** hosts Workers, D1, rate limiting, and operational logs or metrics. Rate limiting counts requests per client using the client's IP address, or a one-way hash of the owner's session token for signed-in traffic; DireWork does not store these counters, and Cloudflare keeps them only for the short limiting window. Cloudflare processes data under the operator's Cloudflare agreement and configuration.
-
-A fork may add other services. Instance operators must update this policy if they do.
-
-## Data Storage and Security
-
-Application data is stored in Cloudflare D1 and processed by the two Cloudflare Workers belonging to the instance operator. DireWork applies owner checks, bounded input validation, rate limits, secure session-cookie settings, redacted error logging, and token-gated public routes.
-
-Bot OAuth tokens are sensitive. DireWork does not currently add application-layer encryption to their D1 columns, so operators must tightly restrict Cloudflare and GitHub access, use MFA, and rotate credentials after any suspected database or account disclosure.
-
-The instance operator is responsible for account security, least-privilege access, backups, log retention, incident response, and compliance with applicable law. See the repository's [security policy](https://github.com/mrdemonwolf/dirework/blob/main/SECURITY.md) for the production checklist and private vulnerability-reporting process.
-
-## Data Retention
-
-- **Sessions** — expire after 30 days; expired session records are deleted at the next sign-in.
-- **Tasks** — open (pending or active) tasks remain until completed, or until cleared by the operator or a permitted chat command. Completed tasks are deleted automatically about 24 hours after they were marked done (the cleanup runs the next time a task is added or completed or the timer is started or reset, so a completed task can outlive 24 hours while the instance is idle), and can be cleared sooner by the operator or `!clear done`.
-- **Configuration and account data** — remain until removed by the operator.
-- **Blocked viewers** — Blocked-viewer entries remain until unblocked (by the operator or a moderator's `!unblock`).
-- **Bot OAuth credentials** — remain until the bot account is disconnected.
-- **Bearer tokens** — remain until the operator regenerates them or removes the instance data.
-- **Operational logs and metrics** — follow the operator's Cloudflare settings and retention period.
-
-Backups or exported data may persist separately until the operator deletes them.
-
-## Your Rights
-
-Direct instance-specific requests to the instance operator. Depending on applicable law, you may request access, correction, export, or deletion of stored data. You can disconnect the bot account, revoke Twitch access in [Twitch Connections Settings](https://www.twitch.tv/settings/connections), and ask the operator to regenerate exposed bearer URLs.
+| What | Run by | Ask |
+| --- | --- | --- |
+| This docs site | MrDemonWolf, Inc., hosted on GitHub Pages | [GitHub issues](https://github.com/mrdemonwolf/dirework/issues) or [Discord](https://mrdwolf.net/discord) |
+| A DireWork instance (its dashboard, overlays and bot) | The streamer who deployed it, called the operator below | The operator, for example in their Twitch chat |
+| Twitch sign-in, chat and the Twitch API | Twitch | [Twitch Privacy Notice](https://www.twitch.tv/p/en/legal/privacy-notice/) |
+| Hosting, the database and logs of an instance | Cloudflare, under the operator's own account | [Cloudflare Privacy Policy](https://www.cloudflare.com/privacypolicy/) |
 
 <Callout type="warn">
-**Instance operators:** Add a working privacy contact and a process for handling access and deletion requests before making the instance public.
+**Operators:** you can link this page from your instance as it is, but it can't name you. If you want viewers to have a direct contact (an email, a Discord server), or you changed what DireWork does (a fork, extra services, or Cloudflare Web Analytics or Access on a custom domain), publish your own copy with those details and point `PRIVACY_POLICY_URL` at it ([Environment variables](/docs/environment-variables)).
 </Callout>
 
-## Children's Privacy
+## If you're the streamer
 
-DireWork is not directed at children under 13 and does not knowingly collect their personal data. Contact the instance operator if you believe a child has submitted data so it can be removed.
+You are the instance's owner, and usually its operator too.
 
-## Changes to This Policy
+- **Signing in.** You sign in with Twitch, which gives DireWork your Twitch user ID, display name and avatar link. DireWork asks Twitch only for the `openid` scope, so it never receives your email address. It stores the placeholder `<your Twitch user ID>@users.twitch.invalid` instead, and it never keeps your own Twitch tokens.
+- **Claiming.** The first Twitch account to sign in owns the instance. A later sign-in by anyone else is refused, and nothing about that person is stored.
+- **Staying signed in.** A cookie keeps you signed in for 30 days, or until you sign out. It is HttpOnly, Secure and SameSite=Lax. The matching database record holds no IP address and no browser details. While you sign in, a security cookie (5 minutes) and a database record (10 minutes) protect the Twitch hand-off. Both are removed when sign-in finishes.
+- **Your channel.** DireWork looks up your channel's login name on Twitch and keeps it, so the bot can join your chat.
+- **Your settings.** Timer, overlay and bot settings, reply text, command aliases, the block list and the setup checklist.
+- **Your stats.** Your browser's time zone, so stats land on the right day, and one row of totals per day: focus time, pomodoros, tasks done and tasks done from chat. The rows hold no names. They are kept for 400 days.
+- **Your browser.** Your avatar loads from Twitch's image server (`static-cdn.jtvnw.net`). The dashboard remembers your theme, your widget or dock pick for the bot page and "Finish later" on the setup checklist in local storage. An open overlay or bot page also keeps a note in session storage so it reloads only once after an update.
 
-This template may change with new releases. Operators should review changes, adapt the policy to their deployment, and notify users of material changes when required.
+## If you connect a bot account
 
-## Contact
+The bot account is the Twitch account the bot chats as ([Bot account and page](/docs/bot)).
 
-- **Software-level questions or security reports** — use the channels in the repository's [security policy](https://github.com/mrdemonwolf/dirework/blob/main/SECURITY.md).
-- **Instance-specific privacy requests** — contact the instance operator directly.
+- **What it grants.** Connecting it grants DireWork `chat:read`, `chat:edit`, `user:read:chat`, `user:write:chat` and `moderator:read:followers`. The two `user:*` scopes aren't used today. `moderator:read:followers` is used only when tasks are limited to followers.
+- **What is stored.** The bot's Twitch user ID, login and display name, its access and refresh tokens, when the access token expires, and the scopes it granted. The tokens are not encrypted inside the database, so keep the Cloudflare account that holds it secure.
+- **Who gets the tokens.** The refresh token never leaves the server. The access token goes to the bot page, so **the bot page URL is a password**: whoever has it can chat as the bot and run commands as the streamer. Reset it if it leaks.
+- **Talking to Twitch.** DireWork refreshes the token when it is about to expire and checks it with Twitch every hour while a bot page runs. Resetting the bot page URL asks Twitch to revoke the token the old page was given. **Disconnect bot** asks Twitch to revoke the bot's access, then deletes the stored account even if Twitch doesn't answer.
+- **Connecting.** While you connect the bot account, a security cookie (HttpOnly, at most 10 minutes) protects the Twitch hand-off. It is removed when Twitch sends you back.
+- **One page at a time.** Each open bot page picks a random ID. The instance keeps the ID of the page that holds the chat and when it last checked in, so a second page waits on standby. Nothing about the device is stored.
+
+## If you chat in a channel that uses DireWork
+
+- **What the bot sees.** The bot page runs in the streamer's browser or OBS and sees chat the way any chat window does. A line that doesn't start with a DireWork command (`!task`, `!done`, `!dw` and the others) stays on that page and is thrown away.
+- **What a command sends.** A command line goes to the instance with your login, display name, Twitch user ID and chat color, the text (up to 600 characters), Twitch's ID for the message, and whether you are a mod, VIP or subscriber. Those badges decide what you may do and are not stored.
+- **What a task stores.** Your Twitch user ID, login, display name and chat color, the task text, its status (waiting, started, focus or done), and when it was added and finished. The task overlay on stream shows your display name and the text, and the bot's replies may repeat them in chat.
+- **Follower checks.** If the streamer limits tasks to followers and your badges don't already let you in, DireWork asks Twitch whether you follow the channel. It stores your Twitch user ID, the yes or no answer and when it asked. A yes is reused for 7 days and a no for 10 minutes.
+- **Duplicate protection.** The IDs of handled commands are kept for about 5 minutes, so two open bot pages can't run one command twice.
+- **Moderation.** The streamer and mods can remove your tasks or block you from the bot. A block stores your login and deletes your tasks. A permanent ban removes your tasks about 5 minutes later. A timeout changes nothing.
+- **Shared Chat.** Lines copied in from a partner channel during Shared Chat are ignored, so they never reach the instance.
+
+## If you watch the stream
+
+Overlays are pages inside the streamer's OBS, so you see only the video. They load nothing from third parties. Anyone who has a task overlay URL can read the list behind it: display names, Twitch user IDs, colors, task text and status. The streamer can reset a leaked URL. Opening an instance's address in your browser shows a page that sets no cookies unless you sign in.
+
+## If you visit this docs site
+
+This site is a set of static files on GitHub Pages. It sets no cookies and runs no analytics. Its fonts and search index come from the site itself. Display choices, like the color theme, are remembered in your browser's local storage and never leave it. GitHub logs visitors' IP addresses for security, as described in the [GitHub Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+
+## The data at a glance
+
+| Data | Why | Where | How long | Who can see it |
+| --- | --- | --- | --- | --- |
+| Owner's Twitch user ID, display name, avatar link, channel login | Sign-in, joining chat | Instance database | Until the database is deleted | The owner |
+| Session | Keep the owner signed in | Cookie and database | 30 days, or until sign-out | The owner's browser |
+| Sign-in state | Protect the Twitch sign-in | Cookie and database | 5 and 10 minutes | Nobody |
+| Bot connect state | Protect the bot account hand-off | Cookie | Up to 10 minutes, removed on return | Nobody |
+| Time zone, daily totals | Dashboard stats | Database | Totals: 400 days | The owner |
+| Settings, replies, aliases | Run the timer, overlays and bot | Database | Until changed | The owner |
+| Overlay and bot page URLs | Let OBS and the bot page run without signing in | Database | Until reset | Anyone who has the URL |
+| Bot account ID, login, display name, tokens, scopes | Run the bot | Database | Until disconnected | The server; the access token also goes to the bot page |
+| Tasks: author ID, login, display name, color, text, status, times | The task list | Database | Open tasks: until done or removed. Done tasks: about 24 hours | Stream viewers, chat (through replies), the owner |
+| Follower checks: Twitch user ID, yes or no, time | Followers-only tasks | Database | Reused for 7 days (yes) or 10 minutes (no) | Nobody; never shown |
+| Handled message IDs | No command runs twice | Database | About 5 minutes | Nobody |
+| Blocked logins | Ignore blocked viewers | Database | Until unblocked | The owner |
+| Request logs, event counts, crash names | Find failures and abuse | The operator's Cloudflare logs | 3 days on the Free plan, 7 on Paid | The operator |
+| Rate-limit key: IP address, or a hash of the sign-in cookie | Slow down floods | Cloudflare's rate limiter | One 60-second window | Nobody |
+
+Anyone who can open the operator's Cloudflare account can read the whole database, so "nobody" above means nobody through DireWork itself.
+
+## How deletion works
+
+DireWork has no scheduled cleanup job. Old rows are removed during normal use:
+
+- **Done tasks** older than 24 hours go when a task is added or finished, or the timer starts or resets.
+- **Follower checks** older than 7 days go when a new check is saved.
+- **Handled message IDs** older than 5 minutes go at the next command.
+- **Daily totals** older than 400 days go when the timer starts.
+- **Expired sessions** and abandoned sign-in records go at the next sign-in.
+
+On an idle instance, rows can outlive these times until that next action. Removing something by hand takes effect at once: a viewer's `!remove`, **Clear done** and **Clear all** on the dashboard, blocking a viewer, **Disconnect bot**, or resetting a URL.
+
+There is no "delete account" button. To erase everything, the operator deletes the instance's D1 database (`dirework-db`) in the Cloudflare dashboard, or runs `bun run destroy` if they deployed with [GitHub Actions](/docs/deployment/github-actions). Cloudflare's D1 Time Travel is always on: it lets the operator restore the database as it was at any point in the last 7 days on the Free plan, or 30 days on Paid ([D1 Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/)). Backups the operator exports last until they delete them.
+
+## Logs and crash reports
+
+The API writes one log line per request with the method, the path (never the query string), the status, the duration and a random request ID. It also logs events from a fixed list, such as a failed Twitch token refresh or a rate-limited request, and the *name* of an error, never its message. It never logs request bodies, cookies, tokens, chat text or task text. Cloudflare's own per-request logs and traces are turned off on both Workers, because they would record full URLs, and overlay and bot page URLs are passwords.
+
+If an overlay or the bot page crashes, it reports which page it is and the error's name, nothing else, at most once every 10 minutes. The report becomes one line in the same logs and nothing is written to the database. Cloudflare keeps these logs for 3 days on the Free plan and 7 on Paid ([Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/)). As the host, Cloudflare also handles ordinary request details, such as IP addresses, under its own policy.
+
+## What MrDemonWolf, Inc. never receives
+
+The software sends MrDemonWolf, Inc. no telemetry, update check, license check or crash report. The dashboard's update check reads the instance's own `/version.json`. MrDemonWolf, Inc. can't see an instance's database, logs, tokens or chat unless it operates that instance, so it can't answer a data request about someone else's instance. If you open a GitHub issue or join the MrDemonWolf Discord, GitHub's or Discord's policies apply to what you post there.
+
+## Third parties
+
+- **Twitch:** sign-in and the bot's token refresh, checks and revocation (`id.twitch.tv`), chat (`irc-ws.chat.twitch.tv`, from the bot page), and channel and follower lookups (`api.twitch.tv`).
+- **Cloudflare:** runs the two Workers, the D1 database, rate limiting and logs on the operator's account. No database location is set, so Cloudflare places the database near where it was created.
+- **GitHub:** hosts this docs site and the source code. If the operator deploys with GitHub Actions, their copy of the code and their deploy secrets live on GitHub too.
+- **Cloudflare Workers Builds and GitHub or GitLab:** only if the operator used the [Deploy to Cloudflare button](/docs/deployment/one-click). The button puts a copy of the code in the operator's own repository, and Workers Builds builds and deploys it from there. Builds handle the code and the operator's settings, not stream data.
+
+## Your choices
+
+- **Viewers:** see your own tasks with `!today`, remove one with `!remove`, or ask the streamer or a mod to clear them.
+- **Streamers:** clear tasks, unblock viewers, reset URLs, disconnect the bot, or delete the database to erase everything. You can also remove DireWork from a Twitch account at [Twitch Connections](https://www.twitch.tv/settings/connections).
+- **Your rights:** depending on where you live, you may have the right to see, correct or delete data about you. The operator handles those requests, because only they can reach their instance's database.
+
+## Children
+
+DireWork has no age check of its own. Everyone who uses it does so through Twitch, so Twitch's minimum age rules apply ([Twitch Terms of Service](https://www.twitch.tv/p/en/legal/terms-of-service/)). DireWork isn't aimed at children. If a child added something to a stream's task list, ask the streamer or a mod to remove it.
+
+## Changes
+
+This policy changes with DireWork releases. The [file history](https://github.com/mrdemonwolf/dirework/commits/main/apps/fumadocs/content/docs/privacy-policy.mdx) shows every edit.
+
+- **2026-11-09:** Rewritten around what the software does. Added this docs site, follower checks, daily stats, the time zone, handled message IDs, sign-in records, the bot page check-in, browser storage, crash reports and started tasks, and how deletion works.
