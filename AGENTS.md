@@ -15,7 +15,8 @@ This file provides guidance for coding agents working on the Dirework codebase.
 - Local synthetic D1 export/restore drill → `packages/e2e/src/recovery-check.ts` (`bun run recovery:check`)
 - Production readiness evidence, remaining operator steps, and the Workers CPU baseline (with the GraphQL query to re-measure it) → `docs/production-readiness.md`
 - Database schemas → `packages/db/src/schema/` (index.ts, auth.ts, app.ts)
-- Setup guides → `.env.example`, docs `apps/fumadocs/content/docs/deployment.mdx`
+- Setup guides → `packages/infra/.env.example`, docs `apps/fumadocs/content/docs/deployment/` (index.mdx + one-click, github-actions, updating, free-plan-limits)
+- Deploy to Cloudflare button (beta, a second path beside Alchemy + Actions) → root `wrangler.jsonc` (the api Worker only; Alchemy never reads it, drift-tested by `packages/infra/__tests__/wrangler-config.test.ts`), `.dev.vars.example` (the two prompts), root `package.json` `cloudflare.bindings`; deploy logic `packages/infra/workers-builds.ts` (pure) + `workers-builds-deploy.ts` (run by `deploy.ts` when `WORKERS_CI=1`; dry-run in verify.yml); docs `deployment/one-click.mdx`
 - Container hosting support and platform guide → `apps/fumadocs/content/docs/self-hosting.mdx` (unsupported; no production image)
 - Contributor setup + branch/PR workflow → `CONTRIBUTING.md`
 - Design system (tokens → generated CSS for app + docs, one spec per component, enforced by `spec-catalog.test.ts`) → `design-system/` (README; color contrast levels per pairing → `design-system/contrast.md`), docs `apps/fumadocs/content/docs/design-system.mdx`; drift check `bun run tokens && git diff --exit-code`
@@ -484,7 +485,7 @@ bun run destroy       # Tear down the Cloudflare deployment
 ```
 
 Local env lives in `packages/infra/.env` (+ mirrored `apps/server/.env`,
-`apps/web/.env`); see `.env.example`.
+`apps/web/.env`); see `packages/infra/.env.example`.
 
 `config-shared` builds zod schemas as it loads, so browser-bundled web code takes its values
 from the zod- and schema-free modules (`config-shared` re-exports the ones server code reads
@@ -521,7 +522,18 @@ when one breaks either rule; its `ZOD_PAGES` lists the two exceptions.
   `packages/infra/__tests__/docs-images.test.ts`. Docs a11y
   glue: `components/docs-page.tsx` (TOC slots in named `<nav>`s; Fumadocs renders `<main>`),
   `lib/rehype-a11y.ts` (code-block region names, task-list checkbox labels), GitHub
-  high-contrast shiki themes in `source.config.ts`
+  high-contrast shiki themes in `source.config.ts`. `src/mdx-components.tsx` registers
+  `Steps`, `Tabs`, `Accordions`, `TypeTable` and `<DeployToCloudflare />`
+  (`components/deploy-to-cloudflare.tsx`: Cloudflare's badge self-hosted from `src/assets`, so the
+  docs make no third-party request; href built from `BRAND.links.repo`), so pages use them
+  without an import. Every page ends in "Edit on GitHub" (`docs-page.tsx`); `app/not-found.tsx`
+  renders the 404 inside `<main id="nd-page">` (the skip link's target). A `<Tab>` label may hold
+  at most one space: fumadocs-ui 16.17.9 dashes only the first, so a second leaves whitespace in
+  the tab's id (critical axe `aria-valid-attr-value`; `87-docs-export` fails on it). The sidebar
+  (`content/docs/meta.json`) groups pages as Deploy / Set up your stream / Chat / Help /
+  Contribute / Legal; `deployment/` is a folder whose `index.mdx` keeps `/docs/deployment` and the
+  anchors the app and README deep-link (`#quick-start`, `#recovering-an-instance-someone-else-claimed`,
+  `#free-plan-limits`, `#updating-your-instance`)
 - **TypeScript 7** (native `tsc`) strict everywhere; **Vitest** for tests
 
 ## Code Patterns
@@ -826,7 +838,7 @@ it (e.g. `0017_drop_task_status_idx` contracted 0015's superseded `task_status_i
   header logo links the owner to `/dashboard` (everyone else to `/`).
   "Claimed" = the `user` table has ANY row (`hasOwner`); there is no in-app ownership
   transfer — recovery from a squatted first deploy is the D1 reset documented in
-  deployment.mdx ("Recovering an instance someone else claimed").
+  deployment/index.mdx ("Recovering an instance someone else claimed").
 - Owner sign-in requests only the `openid` scope; the required email is a
   `<twitch sub>@users.twitch.invalid` placeholder (`twitchPlaceholderEmail`). Account
   linking is disabled (sign-in matches on the Twitch account row). The owner's own
@@ -1445,10 +1457,18 @@ an open dashboard whose session cookie is cleared sends no `/rpc` request for 30
 exactly one "Your sign-in expired" toast whose Reload lands on `/`), `80-a11y`, `85-docs-a11y` (axe,
 zero violations of WCAG 2.0/2.1/2.2 A+AA and best practices, over the docs static export
 `apps/fumadocs/out` that verify.yml builds first; dark + light, desktop + phone; skips locally
-without the export), `86-docs-search` (opening docs search requests the index before a key is
-typed, and the first query reads it from the HTTP cache: one download), `90-mobile`. Both docs
-specs serve the export with `tests/docs-export.ts`, which sends GitHub Pages' `max-age=600`
-and counts the requests that reach it. Every
+without the export, or when the export is older than the docs sources; every page in the export's
+sitemap, the 404 page, and the open sidebar, TOC popover and search dialog), `86-docs-search`
+(opening docs search requests the index before a key is typed, and the first query reads it from
+the HTTP cache: one download), `87-docs-export` (no browser for most checks: the page lists in
+content, nested `meta.json`, sitemap and sidebar agree; every internal href and `#anchor`
+resolves; unique whitespace-free ids; `target=_blank` has `noopener`; repo links start with
+`BRAND.links.repo`; img alt; one title, canonical and 1200×630 og:image per page; robots and
+`llms-full.txt`; the legal pages' "Last updated"; the Deploy to Cloudflare badge's href, alt and
+self-hosted image), `90-mobile`. The docs specs serve the export with `tests/docs-export.ts`,
+which sends GitHub Pages' `max-age=600` and counts the requests that reach it
+(`DIREWORK_DOCS_OUT` points them at another export); `bun run e2e:docs` runs just them
+(`packages/e2e/docs.config.ts`, no worker boot). Every
 spec passes when run twice in a row, because CI retries run immediately against the same
 database. Two projects: `chromium` runs all but `90-mobile`; `mobile` (Pixel 7) runs only
 `90-mobile` (no horizontal scroll, hamburger nav). `80-a11y` scans with axe-core against
@@ -1564,9 +1584,13 @@ components (`apps/web/src/components/icons/`, `apps/fumadocs/src/components/icon
   migrations applied), and against `WORKER_BUDGET_KIB` (1600 KiB gzip), our own growth
   ratchet and cold-start proxy, not a platform limit: api = the dry-run
   `apps/server/dist/index.js`, web = `wrangler deploy --dry-run` over the OpenNext output
-  with the smoke config plus Alchemy's `minify: true`. After the client JS budget (below), `packages/infra/startup-check.ts`
+  with the smoke config plus Alchemy's `minify: true`. Then the Deploy to Cloudflare button's
+  dry run (`DIREWORK_DEPLOY_DRY_RUN=1 tsx workers-builds-deploy.ts` over that same bundle) proves
+  the root `wrangler.jsonc` parses and both Workers bundle on the button path. After the client JS budget (below), `packages/infra/startup-check.ts`
   bundles both the same way and profiles each with `wrangler check startup` (local workerd,
-  no secrets): Cloudflare refuses a Worker whose global scope takes over 1 s of CPU to start
+  no secrets; the api run passes an explicit empty config, `API_STARTUP_CONFIG`, because
+  wrangler finds a config by walking up from the entry and the root `wrangler.jsonc`'s remote
+  D1 binding can't start locally): Cloudflare refuses a Worker whose global scope takes over 1 s of CPU to start
   (error 10021). It writes the times to the job summary and fails only above
   `STARTUP_FAIL_MS` (500 ms), so runner noise can't fail it. Coverage measures every `src/` file
   (`coverage.include`), not just imported ones — except `packages/db`, which measures only
@@ -1586,7 +1610,9 @@ components (`apps/web/src/components/icons/`, `apps/fumadocs/src/components/icon
   and Replies validate with the save schemas.
 - `.github/workflows/codeql.yml` — CodeQL JavaScript/TypeScript analysis plus a separate
   GitHub Actions (workflow) analysis job, both with the `security-extended` query suite on
-  pushes, PRs, and a weekly schedule.
+  pushes, PRs, and a weekly schedule. Both skip a private repository (code scanning is free
+  only on public ones; the Deploy to Cloudflare button can make a private copy), and the
+  weekly run is upstream-only (a scheduled event carries no repository).
 - `.github/workflows/audit.yml` — daily + manual: `bun run audit:dependencies` against
   the lockfile, so an advisory published between pushes fails a run and notifies the
   owner.
@@ -1604,12 +1630,17 @@ components (`apps/web/src/components/icons/`, `apps/fumadocs/src/components/icon
   `uptime`-labelled issue — opened when either fails, commented on while the outage
   lasts, "Recovered" + closed when both answer. `permissions: {}` at the top and only
   `issues: write` on the job; no checkout, no actions, no secrets (the test pins all of
-  it). The free fallback for instances without an external monitor (deployment.mdx →
-  Monitoring).
+  it). The free fallback for instances without an external monitor
+  (deployment/free-plan-limits.mdx → Monitoring).
 - `.github/workflows/deploy.yml` — push to main (or manual): a `guard` job refuses any ref
   but `refs/heads/main` (`::error title=Deploy refused::`, before verify spends a runner
   half-hour), then `verify.yml` **including the build** (`needs: guard`), then validates
-  required secrets/vars, then Alchemy deploy.
+  required secrets/vars, then Alchemy deploy. The guard's `configured` output gates verify and
+  deploy: true upstream (a missing secret there must still fail, in validation), or with a
+  `CLOUDFLARE_API_TOKEN` repository secret or the required `BETTER_AUTH_URL` repository
+  variable (the guard has no environment, so an environment-only secret is invisible to it);
+  otherwise a `::notice title=Deploy skipped::` — a copy made with the Deploy to Cloudflare
+  button is deployed by Workers Builds and must not spend half an hour of Actions per push.
   **Deploy runs under Node via the lockfile-pinned local `tsx`
   (`node ./node_modules/.bin/tsx`) — Bun segfaults on the Alchemy program** (same lesson
   as Wolfathon), and `npx -y` would fetch an unpinned tsx at deploy time.
@@ -1660,7 +1691,25 @@ Do not replace Better Auth owner checks with Access or gate the entire public AP
 Production: `dirework.mrdemonwolf.workers.dev` (web) + `dirework-api.mrdemonwolf.workers.dev`
 (api) + `dirework-db` (D1). Twitch app redirect URLs point at the WEB origin:
 `/api/auth/callback/twitch` and `/api/bot/callback/twitch`. Docs:
-`apps/fumadocs/content/docs/deployment.mdx`.
+`apps/fumadocs/content/docs/deployment/` (index.mdx).
+
+**Deploy to Cloudflare button (beta)** — a second, opt-in path for other streamers' instances;
+this production instance stays on Alchemy + GitHub Actions. The button clones the repo,
+provisions the D1 from the root `wrangler.jsonc` (the api Worker: `dirework-api`, D1, the four
+rate limits; no `vars`, so `DEV_LOGIN` can never be a field on the deploy page), prompts only
+for the two Twitch keys in `.dev.vars.example`, and runs Workers Builds with the root
+`bun run build` (a no-op under `WORKERS_CI`, `packages/infra/root-build.ts`) and `bun run deploy`
+(`packages/infra/deploy.ts` routes to `workers-builds-deploy.ts` when `WORKERS_CI=1`, else
+Alchemy). That script deploys BOTH Workers from the one build: migrations, the api (connected
+Worker), the web build, then the web Worker with `WRANGLER_CI_OVERRIDE_NAME` /
+`WRANGLER_CI_MATCH_TAG` stripped (wrangler would otherwise force it onto the api), `--var`s for
+the origins it derives from the account's workers.dev subdomain, generated
+`BETTER_AUTH_SECRET` / `PROXY_SECRET` through a temp `--secrets-file`, `DEV_LOGIN:false`, then the
+same smoke check deploy.yml runs. The api answers `GET /` with a 302 to its web origin, so the
+deploy page's "Visit" link lands on the app. Never move an existing instance between the two
+paths: Alchemy and wrangler keep incompatible `d1_migrations` ledgers. The root `.env.example`
+lives in `packages/infra/` so the deploy page never reads it as six required secrets. What can't
+be verified without a live button run is listed on `deployment/one-click.mdx`.
 
 Pinned in `packages/infra` (change deliberately, never via a dependency bump):
 - **Compatibility date** — `COMPATIBILITY_DATE` in `deploy-config.ts`, used by both
