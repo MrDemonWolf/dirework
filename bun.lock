@@ -166,6 +166,7 @@
         "@axe-core/playwright": "^4.14.0",
         "@dirework/api": "workspace:*",
         "@dirework/config": "workspace:*",
+        "@dirework/overlay-kit": "workspace:*",
         "@playwright/test": "^1.64.1",
         "@types/node": "catalog:",
         "typescript": "catalog:",

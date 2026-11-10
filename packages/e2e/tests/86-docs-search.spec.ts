@@ -1,8 +1,6 @@
-import { existsSync } from "node:fs";
-
 import { expect, test } from "@playwright/test";
 
-import { DOCS_OUT, type DocsServer, serveDocs } from "./docs-export";
+import { type DocsServer, docsExportSkipReason, expectDocsExport, serveDocs } from "./docs-export";
 
 /**
  * Docs search over the static export, served with GitHub Pages' caching header
@@ -10,14 +8,20 @@ import { DOCS_OUT, type DocsServer, serveDocs } from "./docs-export";
  * by the first non-empty query, after fumadocs' 100 ms debounce, so that query waited for the
  * whole download. components/search.tsx now fetches it when the dialog opens: the download
  * runs while the reader types, and the first query reads it back from the HTTP cache.
+ * Locally it skips when the export is missing or older than its sources; in CI a missing
+ * export fails.
  */
+
+const SKIP = docsExportSkipReason();
+test.skip(SKIP !== null, SKIP ?? "");
 
 const INDEX = "/api/search";
 
 let docs: DocsServer | undefined;
 
 test.beforeAll(async () => {
-  if (existsSync(DOCS_OUT)) docs = await serveDocs();
+  expectDocsExport();
+  docs = await serveDocs();
 });
 
 test.afterAll(async () => {
@@ -29,8 +33,6 @@ test.use({ reducedMotion: "reduce" });
 test("docs search fetches its index on open, before a key is typed, then finds results", async ({
   page,
 }) => {
-  test.skip(!existsSync(DOCS_OUT) && !process.env.CI, "docs export missing: build apps/fumadocs");
-  expect(existsSync(DOCS_OUT), `docs export at ${DOCS_OUT}`).toBe(true);
   const hits = () => docs?.hits(INDEX) ?? 0;
   let downloaded = 0;
   page.on("requestfinished", (request) => {
