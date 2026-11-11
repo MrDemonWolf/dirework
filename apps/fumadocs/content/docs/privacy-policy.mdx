@@ -3,7 +3,7 @@ title: Privacy Policy
 description: What the DireWork software stores, what this docs site collects, and who is responsible for each. It describes DireWork as shipped, so a streamer can link it from their own instance.
 ---
 
-**Last updated:** November 9, 2026 · [What changed](#changes)
+**Last updated:** November 11, 2026 · [What changed](#changes)
 
 <Callout type="info" title="The short version">
 - DireWork is software that each streamer runs on their own Cloudflare account. MrDemonWolf, Inc. writes it but hosts it for no one, and the software sends nothing to MrDemonWolf, Inc.
@@ -11,6 +11,7 @@ description: What the DireWork software stores, what this docs site collects, an
 - The bot reads chat inside the streamer's own browser or OBS. Only lines that start with a DireWork command leave it. DireWork keeps what a command creates, like a task, never the chat itself.
 - There are no analytics, ads or tracking scripts, in the app or on this docs site.
 - Questions about a stream's data go to that streamer, who operates the instance.
+- DireWork comes as-is under the MIT License: no warranty, and MrDemonWolf, Inc. isn't liable ([details](#no-warranty)).
 </Callout>
 
 ## Who is responsible
@@ -114,6 +115,19 @@ If an overlay or the bot page crashes, it reports which page it is and the error
 
 The software sends MrDemonWolf, Inc. no telemetry, update check, license check or crash report. The dashboard's update check reads the instance's own `/version.json`. MrDemonWolf, Inc. can't see an instance's database, logs, tokens or chat unless it operates that instance, so it can't answer a data request about someone else's instance. If you open a GitHub issue or join the MrDemonWolf Discord, GitHub's or Discord's policies apply to what you post there.
 
+## No warranty
+
+DireWork is released under the [MIT License](https://github.com/mrdemonwolf/dirework/blob/main/LICENSE) (copyright MrDemonWolf, Inc.), which says:
+
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+> INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+> PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
+> FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+> OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+> DEALINGS IN THE SOFTWARE.
+
+So MrDemonWolf, Inc. makes no promise that DireWork keeps data safe, available or deleted on time, and isn't liable if it doesn't; the operator of an instance runs and secures it. The [Terms of Service](/docs/terms-of-service#no-warranty) say the same in more detail.
+
 ## Third parties
 
 - **Twitch:** sign-in and the bot's token refresh, checks and revocation (`id.twitch.tv`), chat (`irc-ws.chat.twitch.tv`, from the bot page), and channel and follower lookups (`api.twitch.tv`).
@@ -135,4 +149,4 @@ DireWork has no age check of its own. Everyone who uses it does so through Twitc
 
 This policy changes with DireWork releases. The [file history](https://github.com/mrdemonwolf/dirework/commits/main/apps/fumadocs/content/docs/privacy-policy.mdx) shows every edit.
 
-- **2026-11-09:** Rewritten around what the software does. Added this docs site, follower checks, daily stats, the time zone, handled message IDs, sign-in records, the bot page check-in, browser storage, crash reports and started tasks, and how deletion works.
+- **2026-11-11:** Rewritten around what the software does, with the MIT License's no-warranty and no-liability notice. Added this docs site, follower checks, daily stats, the time zone, handled message IDs, sign-in records, the bot page check-in, browser storage, crash reports and started tasks, and how deletion works.
