@@ -46,6 +46,9 @@ const montserrat = localFont({
   display: "swap",
 });
 
+// next.config's basePath (empty on the custom domain). Config icon URLs don't get it.
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+
 /**
  * Site-wide defaults. Pages override title/description (the `%s | DireWork` template applies
  * to theirs); `metadataBase` resolves the relative canonical and OG URLs to the public site.
@@ -56,6 +59,14 @@ export const metadata: Metadata = {
     template: "%s | DireWork",
   },
   description: BRAND.description,
+  // Declaring `icons` stops Next adding the app/icon.svg file icon on its own, so the favicon
+  // is listed here too (the file still exports to /icon.svg). The home-screen icon is a static
+  // file, public/apple-touch-icon.png (icon.svg on the dark --background, opaque, 180x180), so
+  // it also answers the /apple-touch-icon.png path iOS requests without a link.
+  icons: {
+    icon: { url: `${basePath}/icon.svg`, type: "image/svg+xml", sizes: "any" },
+    apple: { url: `${basePath}/apple-touch-icon.png`, sizes: "180x180" },
+  },
   keywords: [
     "DireWork",
     "Pomodoro",
