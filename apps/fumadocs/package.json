@@ -14,9 +14,9 @@
   "dependencies": {
     "@dirework/fonts": "workspace:*",
     "@dirework/overlay-kit": "workspace:*",
-    "fumadocs-core": "16.17.9",
-    "fumadocs-mdx": "15.4.10",
-    "fumadocs-ui": "16.17.9",
+    "fumadocs-core": "16.20.4",
+    "fumadocs-mdx": "16.1.2",
+    "fumadocs-ui": "16.20.4",
     "lucide-react": "catalog:",
     "next": "16.4.5",
     "react": "catalog:",
