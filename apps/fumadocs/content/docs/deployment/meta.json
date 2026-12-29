@@ -1,0 +1,4 @@
+{
+  "title": "Deploy on Cloudflare",
+  "pages": ["index", "one-click", "github-actions", "updating", "free-plan-limits"]
+}

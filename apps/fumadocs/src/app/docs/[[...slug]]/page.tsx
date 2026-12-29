@@ -7,11 +7,14 @@ import { DocsBody, DocsDescription, DocsTitle } from "fumadocs-ui/layouts/docs/p
 import { createRelativeLink } from "fumadocs-ui/mdx";
 import { notFound } from "next/navigation";
 
-import { DocsPage } from "@/components/docs-page";
+import { DocsPage, EditPageLink } from "@/components/docs-page";
 import { getPageImage, source } from "@/lib/source";
 import { getMDXComponents } from "@/mdx-components";
 
-/** Renders one docs page (title, description, MDX body, TOC); unknown slugs 404. */
+/**
+ * Renders one docs page (title, description, MDX body, an "Edit on GitHub" link, TOC); unknown
+ * slugs 404.
+ */
 export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
   const params = await props.params;
   const page = source.getPage(params.slug);
@@ -33,6 +36,8 @@ export default async function Page(props: PageProps<"/docs/[[...slug]]">) {
           })}
         />
       </DocsBody>
+      {/* page.path is the source file relative to content/docs, e.g. deployment/index.mdx. */}
+      <EditPageLink path={page.path} />
     </DocsPage>
   );
 }

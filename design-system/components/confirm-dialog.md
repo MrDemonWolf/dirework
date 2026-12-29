@@ -47,7 +47,7 @@ Closed; open; open with Confirm disabled (`confirmDisabled`).
 
 ## Do / Don't
 
-- **Do** use it for every irreversible action (an AGENTS.md rule).
+- **Do** use it for every irreversible action (a `docs/agents/frontend.md` rule).
 - **Do** spell out the consequence in `description`.
 - **Don't** confirm reversible actions that already offer Undo (single task removal).
 - **Don't** keep the generic "Confirm" label on a destructive action; name what happens.

@@ -15,6 +15,10 @@ updates:
       codeql:
         patterns:
           - "github/codeql-action*"
+      # Everything else in one weekly PR instead of one PR per action.
+      actions:
+        patterns:
+          - "*"
 
   # The bun ecosystem reads bun.lock and edits the root package.json catalog
   # pins, but bumps packages one at a time — families that must move in

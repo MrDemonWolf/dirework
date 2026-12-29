@@ -1,113 +1,91 @@
 ---
 title: Terms of Service
-description: Terms template for independently operated, self-hosted DireWork instances.
+description: The terms for the DireWork software, this docs site, and the streams that use DireWork. They are written to work as-is, so a streamer can link them from their own instance.
 ---
 
-**Last updated:** October 2, 2026
+**Last updated:** November 11, 2026 · [What changed](#changes)
 
-<Callout type="info">
-DireWork is always self-hosted. MrDemonWolf, Inc. provides the software, not hosted instances or a managed hosting service. This page is a template for independent instance operators to adapt; it is not an agreement to receive hosting from MrDemonWolf, Inc.
+<Callout type="info" title="The short version">
+- DireWork is free, MIT-licensed software. You run it on your own Cloudflare account. MrDemonWolf, Inc. doesn't host it, can't see it and can't recover it for you.
+- It comes as-is, with no warranty, and MrDemonWolf, Inc. isn't liable for what happens when you use it ([MIT License](#no-warranty)).
+- Running it means following Twitch's and Cloudflare's rules with your own accounts.
+- In a channel that uses DireWork, the channel's rules and Twitch's Community Guidelines apply to what you type.
 </Callout>
 
-## Agreement
+## What these terms cover
 
-By accessing or using a DireWork instance, you agree to be bound by these Terms of Service. If you do not agree to these terms, do not use the service.
+These terms cover three things: the DireWork source code, this docs site, and DireWork instances. An instance is one deployment of DireWork, run by the streamer who deployed it (the operator). An operator can link these terms from their instance as they are, or publish their own. The [Privacy Policy](/docs/privacy-policy) explains what DireWork does with data.
 
-## Who Operates This Instance
+## License
+
+The code is under the [MIT License](https://github.com/mrdemonwolf/dirework/blob/main/LICENSE). You may use, copy, change and share it, as long as you keep the copyright and license notice. These terms add no limits to that license. The license covers the code, not the DireWork or MrDemonWolf names, so please don't present a fork or an instance as official DireWork or as run by MrDemonWolf, Inc.
+
+## No hosting by MrDemonWolf, Inc.
+
+MrDemonWolf, Inc. runs no instances for other people. It keeps no accounts, data or backups for you, promises no uptime, and can't reach your instance's data. Help is best-effort, through [GitHub issues](https://github.com/mrdemonwolf/dirework/issues) and [Discord](https://mrdwolf.net/discord).
+
+## If you run an instance
+
+You control your instance and answer for it. That includes your Cloudflare account, your Twitch application (registered under Twitch's [Developer Services Agreement](https://legal.twitch.com/legal/developer-agreement/)), your copy of the code and your secrets.
+
+- **Claim it right after deploying.** The first Twitch account to sign in owns the instance, and there is no way to hand it over in the app. If someone else got there first, see [Recovering an instance someone else claimed](/docs/deployment#recovering-an-instance-someone-else-claimed).
+- **Treat the overlay and bot page URLs as passwords.** Anyone with the bot page URL can chat as your bot and run commands as you. Reset any URL that leaks.
+- **Keep it updated,** so you get security fixes ([Update and roll back](/docs/deployment/updating)).
+- **Link a privacy policy and terms** from your instance with `PRIVACY_POLICY_URL` and `TERMS_OF_SERVICE_URL` ([Environment variables](/docs/environment-variables)). These pages work for that as-is.
+- **Follow the rules that apply to you:** Twitch's and Cloudflare's terms for your accounts, and the laws where you and your viewers are.
+
+You are responsible for what your bot posts, including replies you reword.
+
+## Using chat commands
+
+Tasks show on stream, and the bot's replies show in chat. When you use DireWork commands in a channel, don't:
+
+- spam commands (the bot ignores a viewer's commands past 6 in any 30 seconds);
+- post harassment, hate, threats, other people's personal information, or harmful links;
+- impersonate someone else;
+- break [Twitch's Community Guidelines](https://safety.twitch.tv/s/article/Community-Guidelines).
+
+The streamer and the channel's mods can remove your tasks, clear the list, mute the bot or block you from it. See [Chat commands](/docs/chat-commands) for what each command does.
+
+## Off-limits for everyone
+
+Don't use an overlay or bot page URL that isn't yours, get around the token checks or rate limits, scrape instances, or test the security of an instance you don't run. Report a vulnerability privately through the [security policy](https://github.com/mrdemonwolf/dirework/blob/main/SECURITY.md).
+
+## Twitch
+
+DireWork isn't made or endorsed by Twitch. Whatever you do on Twitch through DireWork, signing in, chatting or connecting a bot, falls under the [Twitch Terms of Service](https://www.twitch.tv/p/en/legal/terms-of-service/).
+
+## No warranty
+
+DireWork is released under the [MIT License](https://github.com/mrdemonwolf/dirework/blob/main/LICENSE) (copyright MrDemonWolf, Inc.), which says:
+
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+> INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+> PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
+> FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+> OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+> DEALINGS IN THE SOFTWARE.
+
+In plain words: you use DireWork at your own risk, and MrDemonWolf, Inc. and the contributors aren't responsible for what happens when you do. DireWork and this site are provided "as is" and "as available", without warranties of any kind, express or implied, including merchantability, fitness for a particular purpose and non-infringement. Nobody promises that an instance will be available, error-free or secure.
+
+## Limitation of liability
+
+The MIT License's notice above already says the authors and copyright holders aren't liable. On top of it, to the extent the law allows, MrDemonWolf, Inc., the contributors and instance operators are not liable for indirect, incidental, special or consequential damages, or for lost data, profits or streams, that come from using DireWork. DireWork is free, so total liability is limited to what you paid for it: nothing. Some places don't allow these limits. Where they don't, they apply as far as the law allows, and your rights as a consumer are unaffected.
+
+## Ending use
+
+You can stop at any time. Streamers can disconnect the bot, remove DireWork from their Twitch accounts at [Twitch Connections](https://www.twitch.tv/settings/connections), and delete the instance's database to erase its data. An operator can stop running their instance, or block anyone from its bot, at any time.
+
+## Governing law
+
+These terms are governed by the laws of the State of Wisconsin, United States, without regard to its conflict-of-law rules. If you are a consumer, you keep any protection the law where you live gives you that can't be waived.
 
 <Callout type="warn">
-**Instance operators:** Replace this section with your name or organization and contact details before deploying.
+**Operators:** if your instance needs its own governing law, a contact, or extra rules for your channel, publish your own copy of these terms with them and point `TERMS_OF_SERVICE_URL` at that copy.
 </Callout>
 
-## Description of Service
+## Changes
 
-DireWork is a self-hosted, open-source Pomodoro timer and task list application with Twitch chat integration. It is designed for co-working and body-doubling streams. Streamers log in with Twitch, connect a bot account, configure OBS overlays, and viewers interact via chat commands. Each instance is independently deployed and operated.
+These terms change with DireWork releases. The [file history](https://github.com/mrdemonwolf/dirework/commits/main/apps/fumadocs/content/docs/terms-of-service.mdx) shows every edit. Questions about these terms go to [GitHub issues](https://github.com/mrdemonwolf/dirework/issues); questions about one instance go to its operator.
 
-## Eligibility
-
-To use DireWork, you must:
-
-- Be at least **13 years old**, consistent with [Twitch's minimum age requirement](https://www.twitch.tv/p/en/legal/terms-of-service/).
-- Have the consent of a parent or legal guardian if you are under 18.
-- Have a valid Twitch account in good standing.
-
-## Accounts and Authentication
-
-DireWork uses Twitch OAuth for authentication. You do not create a separate account — your Twitch identity is your DireWork identity.
-
-- You are responsible for maintaining the security of your Twitch account.
-- DireWork is a single-user application: the first Twitch account to sign in claims the instance and becomes its only user. There is no multi-user mode.
-- Do not share your overlay tokens with anyone you do not trust, as they provide unauthenticated access to your overlay pages.
-
-## Acceptable Use
-
-When using a DireWork instance, you agree not to:
-
-- **Spam or abuse chat commands** — do not flood the bot with commands or use them to disrupt streams.
-- **Harass others** — do not submit tasks or use commands to target, harass, or demean other users.
-- **Exploit the application** — do not attempt to gain unauthorized access to the server, database, other users' data, or administrative functions.
-- **Violate Twitch Terms of Service** — do not use the bot or any DireWork feature in a way that violates [Twitch TOS](https://www.twitch.tv/p/en/legal/terms-of-service/).
-- **Abuse overlay tokens** — do not reverse-engineer or exploit the authentication or overlay token system for malicious purposes.
-
-## Twitch Integration
-
-DireWork integrates with Twitch for authentication and bot functionality. By connecting your Twitch account:
-
-- You authorize DireWork to access your basic Twitch profile information (user ID, username, display name, profile image).
-- If connecting a bot account, you authorize DireWork to read and send chat messages on behalf of that bot account.
-- You can revoke DireWork's access at any time via your [Twitch Connections Settings](https://www.twitch.tv/settings/connections).
-- Your use of Twitch features through DireWork must comply with the [Twitch Terms of Service](https://www.twitch.tv/p/en/legal/terms-of-service/).
-
-## Intellectual Property
-
-DireWork is open-source software. The source code is available on [GitHub](https://github.com/mrdemonwolf/dirework) and is governed by its respective license. These Terms of Service govern the use of deployed DireWork instances, not the source code itself. The source code license and these terms are complementary — neither overrides the other.
-
-## Instance Operator Responsibilities
-
-If you deploy and operate a DireWork instance, you are responsible for:
-
-- Securing your server and database infrastructure.
-- Complying with applicable laws and regulations, including data protection laws (such as GDPR, CCPA, or other regional regulations).
-- Managing user data in accordance with the [Privacy Policy](/docs/privacy-policy).
-- Keeping the software updated to receive security fixes.
-- Securing access to your instance (DireWork is single-owner — the first account to sign in claims it).
-- Responding to user data access and deletion requests.
-
-<Callout type="warn">
-**Instance operators:** You may be subject to additional legal obligations depending on your jurisdiction. Consult with a legal professional if you are unsure about your responsibilities.
-</Callout>
-
-## Disclaimer of Warranties
-
-DireWork is provided **"as is"** and **"as available"** without warranty of any kind, express or implied, including but not limited to warranties of merchantability, fitness for a particular purpose, and non-infringement. Neither the developers nor instance operators guarantee that the service will be uninterrupted, error-free, secure, or meet your specific requirements.
-
-## Limitation of Liability
-
-To the maximum extent permitted by applicable law, neither the developers of DireWork nor instance operators shall be liable for any indirect, incidental, special, consequential, or punitive damages arising from or related to your use of the service. This includes, but is not limited to, loss of data, loss of profits, or damages resulting from service interruption.
-
-Total liability is limited to the amount you paid for the service. As DireWork is open-source software provided free of charge, this amount is zero.
-
-## Termination
-
-- **By the operator** — the instance operator may terminate or suspend your access to their instance at any time, for any reason, with or without notice.
-- **By you** — you may stop using the service at any time. You may also request deletion of your data from the instance operator.
-- **Effect of termination** — upon termination, your right to use the instance ceases. The instance operator may delete your data in accordance with the [Privacy Policy](/docs/privacy-policy).
-
-## Governing Law
-
-<Callout type="warn">
-**Instance operators:** Specify the governing jurisdiction for your instance here. For example: "These terms shall be governed by and construed in accordance with the laws of [Your State/Country]."
-</Callout>
-
-## Changes to These Terms
-
-These terms may be updated with new releases of DireWork. Instance operators should review the terms with each update. Continued use of a DireWork instance after changes to these terms constitutes acceptance of the updated terms. Material changes will be reflected in the "Last updated" date at the top of this page.
-
-## Contact
-
-- **Software questions** — for questions about these terms as they relate to the DireWork software, open an issue on [GitHub](https://github.com/mrdemonwolf/dirework/issues).
-- **Instance-specific questions** — for questions about a specific instance's terms, contact the instance operator directly.
-
-<Callout type="warn">
-**Instance operators:** Add your preferred contact method here (email, website, etc.) so users of your instance know how to reach you.
-</Callout>
+- **2026-11-11:** Rewritten in plain language. Added this docs site, the MIT License and its no-warranty and no-liability notice, what operators are responsible for, the chat command limit and Wisconsin law, and made the terms usable as-is from an instance.

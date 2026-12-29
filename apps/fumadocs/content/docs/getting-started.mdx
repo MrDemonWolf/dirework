@@ -1,46 +1,48 @@
 ---
 title: Try DireWork locally
-description: Try DireWork locally before deploying your own instance
+description: Run DireWork on your own computer to try it out or work on the code. You don't need it to stream; deploy on Cloudflare for that.
 ---
 
-This guide gets DireWork running on your own machine so you can try it before you
-deploy it anywhere. Want to use it for your stream? Start with
-[Deploy on Cloudflare](/docs/deployment#quick-start); you can do that setup in your
-browser without running this local guide first.
-
-<Callout>
-  This is the local development setup. For a stream-ready deployment on your own
-  Cloudflare account, follow [Deployment](/docs/deployment).
-</Callout>
+This guide runs all of DireWork on your computer: the API, the web app, these docs and a
+local database. To use DireWork on your stream, follow
+[Deploy on Cloudflare](/docs/deployment) instead; you can skip this page.
 
 ## What you need first
 
-Install these once. Click each name if you don't have it yet:
+- [Bun](https://bun.sh) 1.3 or newer, which runs everything
+- [Node.js](https://nodejs.org) 22 or newer
+- A [Twitch app](/docs/twitch-oauth), which gives you the two Twitch keys
 
-- [Bun](https://bun.sh) — the toolkit that runs everything (one install command on their site)
-- [Node.js](https://nodejs.org) — version 22 or newer
-- A free [Twitch developer application](/docs/twitch-oauth) — this is where your two keys come from
+There's no Docker and no database to install: `bun run dev` creates a local database for you.
 
-That's the whole shopping list. No Docker, no database to install — a local database
-is created for you automatically.
+## Set it up
 
-## 1. Get the code
+<Steps>
+<Step>
+
+### Get the code
 
 ```bash
 git clone https://github.com/mrdemonwolf/dirework.git
 cd dirework
 ```
 
-## 2. Install
+</Step>
+<Step>
+
+### Install
 
 ```bash
 bun install
 ```
 
-## 3. Create your `.env` file
+</Step>
+<Step>
+
+### Create your `.env` file
 
 ```bash
-cp .env.example packages/infra/.env
+cp packages/infra/.env.example packages/infra/.env
 ```
 
 Open `packages/infra/.env` and fill in three values:
@@ -51,100 +53,100 @@ TWITCH_CLIENT_SECRET="paste_your_client_secret"
 BETTER_AUTH_SECRET="paste_a_generated_secret"
 ```
 
-Generate the `BETTER_AUTH_SECRET` with one command:
+Generate `BETTER_AUTH_SECRET` with:
 
 ```bash
 openssl rand -base64 32
 ```
 
-Don't have the Twitch keys yet? The [Twitch integration setup](/docs/twitch-oauth) page walks
-you through getting them. For local use, add **both** of
-these redirect URLs to your Twitch app:
+Add **both** of these redirect URLs to your Twitch app:
 
-```
+```text
 http://localhost:3001/api/auth/callback/twitch
 http://localhost:3001/api/bot/callback/twitch
 ```
 
-Everything else in the `.env` file already has a sensible default for local use. You
-don't need to touch it.
+Everything else in the file already has a working value for local use.
 
-## 4. Start it up
+</Step>
+<Step>
+
+### Start it up
 
 ```bash
 bun run dev
 ```
 
-This starts everything at once:
+This starts:
 
-- **The API** → `http://localhost:3000` (works behind the scenes)
-- **Your DireWork app** → [http://localhost:3001](http://localhost:3001)
-- **This documentation** → [http://localhost:4000](http://localhost:4000)
-- **A local database** — created automatically, with all tables set up for you
+- **The API** at `http://localhost:3000`, which the web app talks to
+- **The web app** at [http://localhost:3001](http://localhost:3001)
+- **These docs** at [http://localhost:4000](http://localhost:4000)
+- **A local database**, with every migration applied
 
-✅ You should now see the DireWork welcome screen at `localhost:3001`.
+The first start takes a minute while the database is created and the apps compile. Later
+starts are much faster.
 
-<Callout type="info">
-  First start taking a moment? That's the local database being created and the apps
-  compiling. It's much faster after the first run.
-</Callout>
+</Step>
+<Step>
 
-## 5. Claim your instance
+### Claim your instance
 
-The first time you open the app, it sends you to the **Claim your DireWork instance**
-screen. Click **Claim with Twitch** and sign in. That makes you the owner — one streamer, one
-instance. The screen also lists what comes next: connect the bot account, add the overlays to
-OBS, and let viewers join from chat.
+Open [http://localhost:3001](http://localhost:3001). A new instance sends you to the
+**Claim your DireWork instance** screen at `/setup`. Click **Claim with Twitch** and sign in:
+that makes you the owner, and you land on your dashboard.
 
-✅ After signing in you land on your **dashboard**. You're in.
+The **Set up streaming** card at the top of the dashboard walks you through connecting the
+bot account and adding the bot and both overlays to OBS;
+[Your first stream](/docs/first-stream) covers the same steps.
 
-The **Set up streaming** card at the top walks you through the rest: connect the bot
-account, then add the bot (pick the invisible widget or the dock) and both overlays to OBS,
-clicking **I added it to OBS** as
-you finish each one.
+</Step>
+</Steps>
 
-<Callout type="warn">
-  The setup screen only appears once. After you claim the instance, it turns off for good.
-  **On a production deploy, claim it the moment the first deploy finishes:** until then
-  the *first* Twitch account to sign in — anyone's — becomes the owner. If someone beats
-  you to it, see [Recovering an instance someone else
-  claimed](/docs/deployment#recovering-an-instance-someone-else-claimed).
-</Callout>
+The claim screen appears only once: after the first sign-in, every other Twitch account is
+refused. On a deployed instance, claim it the moment the first deploy finishes
+([why](/docs/deployment#claim-your-instance-immediately)).
 
-### Skip Twitch while developing
+## Skip Twitch while developing
 
-Working on the UI and don't want to sign in with Twitch every time? Set both
-`DEV_LOGIN="true"` and `NEXT_PUBLIC_DEV_LOGIN="true"` in your `.env`, restart
-`bun run dev`, and a **Dev bypass login** button appears on the welcome/setup
-screen. Click it and paste the **dev login secret** that `bun run dev` prints in the
-terminal (asked once per browser tab); it signs you straight in as the owner — no Twitch
-round-trip. The secret changes every run unless you pin one with `DEV_LOGIN_SECRET`; it
-stops other devices on your network from using the bypass.
+To sign in without a Twitch round trip, set both `DEV_LOGIN="true"` and
+`NEXT_PUBLIC_DEV_LOGIN="true"` in `packages/infra/.env` and restart `bun run dev`. A **Dev
+bypass login** button appears on the claim screen and the home page. Click it and paste the
+dev login secret that `bun run dev` prints in the terminal (asked once per browser tab); it
+signs you in as the owner.
+
+The secret changes every run unless you pin one with `DEV_LOGIN_SECRET`. It stops other
+devices on your network from using the bypass, since the dev servers listen on every network
+interface.
 
 <Callout type="warn">
-  Local development only. Leave both unset in production — with `DEV_LOGIN` off the
-  bypass endpoint does not exist, and the button never appears. They are not part
-  of the deploy configuration.
+  **Local development only.** Production deploys always turn the bypass off: with `DEV_LOGIN`
+  off the endpoint doesn't exist and the button never appears.
 </Callout>
 
 ## Where to go next
 
-- [Connect your bot account](/docs/twitch-oauth#step-5-connect-the-bot-account), then keep one bot page open (the widget in OBS or Moblin, or the dock in OBS or a browser tab) so chat commands work
-- [Add the overlays to OBS](/docs/overlays) — the timer and task list
-- [Learn the chat commands](/docs/chat-commands) your viewers will use
-- [Make it your own](/docs/features) in the Theme Center
-- Ready for the world? [Deploy to production](/docs/deployment)
+- [Bot account and page](/docs/bot): connect the bot and keep one bot page open, so chat
+  commands work
+- [OBS overlays](/docs/overlays): add the timer and the task list to OBS
+- [Theme Center](/docs/theme-center): restyle both overlays
+- [Chat commands](/docs/chat-commands): what your viewers can type
+- [Deploy on Cloudflare](/docs/deployment): put your own instance online
 
 ## Handy commands
 
-You'll mostly use `bun run dev`. These are here when you need them:
+You'll mostly use `bun run dev`.
 
 | Command | What it does |
 | --- | --- |
-| `bun run dev` | Start the API, the web app, the docs, and the local database together |
-| `bun run dev:web` | Start only the web app (standalone, port 3001) |
+| `bun run dev` | Start the API, the web app, the docs and the local database together |
+| `bun run dev:web` | Start only the web app on port 3001 |
 | `bun run check-types` | Check the code for TypeScript errors |
 | `bun run test` | Run the unit tests |
-| `bun run db:generate` | Create a new database migration after schema changes |
-| `bun run deploy` | Deploy to Cloudflare from your machine (see [Deployment](/docs/deployment)) |
-| `bun run destroy` | Tear a Cloudflare deployment back down |
+| `bun run db:generate` | Create a database migration after a schema change |
+| `bun run deploy` | Deploy to Cloudflare from your machine ([how](/docs/deployment/github-actions#deploying-from-your-own-machine-optional)) |
+| `bun run destroy` | Remove a Cloudflare deployment |
+
+Something not working? See [Local development](/docs/troubleshooting#local-development) in
+Troubleshooting. [CONTRIBUTING.md](https://github.com/mrdemonwolf/dirework/blob/main/CONTRIBUTING.md)
+covers the tests, the branch workflow and pull requests.

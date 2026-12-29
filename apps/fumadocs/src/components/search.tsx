@@ -52,7 +52,9 @@ export default function DefaultSearchDialog(props: SharedProps) {
         <SearchDialogHeader>
           <SearchDialogIcon />
           <SearchDialogInput />
-          <SearchDialogClose />
+          {/* The button shows "ESC"; its name must contain that visible text (WCAG 2.5.3),
+              which fumadocs' own "Close Search" doesn't. */}
+          <SearchDialogClose aria-label="ESC, close search" />
         </SearchDialogHeader>
         {/* Lists the results of the last search (SearchDialog's `data`). */}
         <SearchDialogList />

@@ -31,7 +31,7 @@ Center booleans), the Commands page (command group enable, saved on flip) and `B
 
 Checked / unchecked (`data-checked` / `data-unchecked`), focus-visible, `aria-invalid`
 (destructive ring), disabled (50%, `cursor-not-allowed`). Pre-mount placeholders use
-controlled props so hydration matches (AGENTS.md "Hydration Safety").
+controlled props so hydration matches (docs/agents/rendering.md "Hydration Safety").
 
 ## Accessibility
 

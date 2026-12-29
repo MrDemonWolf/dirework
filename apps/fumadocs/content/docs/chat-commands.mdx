@@ -1,9 +1,11 @@
 ---
 title: Chat commands
-description: All available Twitch chat commands
+description: "Every Twitch chat command DireWork's bot answers, who can use it, and the replies it sends. Viewers only need !task and !done; the rest of this page is reference."
 ---
 
-Once you've connected a [bot account](/docs/twitch-oauth#step-5-connect-the-bot-account), viewers can interact with DireWork through Twitch chat commands.
+The bot answers these commands while its bot page is open in OBS, Moblin or a browser
+tab; [Bot account and page](/docs/bot) covers setting it up. Commands aren't case
+sensitive, and **Mods** below means your moderators and you.
 
 <Callout type="info" title="New to the stream? (for viewers)">
   1. Type `!task` and what you're working on, like `!task read 10 pages`.
@@ -13,47 +15,121 @@ Once you've connected a [bot account](/docs/twitch-oauth#step-5-connect-the-bot-
   Stuck on a command? Type `!dw help` and its name, like `!dw help done`.
 </Callout>
 
-<Callout>
-  **The bot listens while its page is open.** Copy the **Widget URL** from **Dashboard →
-  Bot** into an OBS browser source or a Moblin widget (it's invisible on stream), or the
-  **Dock URL** into an [OBS custom browser dock](/docs/twitch-oauth#where-to-keep-the-bot-page)
-  or a pinned browser tab.
-  While that page is open, the bot reads chat and replies — close it and the bot goes
-  quiet. If you regenerate the bot token, re-copy the URL.
-</Callout>
+## Task commands
 
-## Task commands (all viewers)
+Anyone can use these, unless [Who can add tasks](#who-can-add-tasks) limits `!task` and `!next`.
 
-| Command | Description |
+| Command | What it does |
 | --- | --- |
-| `!task <text>` | Add a new task (your first task automatically becomes your active one) |
-| `!done` | Mark your active task as done |
-| `!done <number>` | Mark a specific task by position as done (`!done 2` and `!done #2` both work; anything that isn't a number gets a usage hint instead of completing your active task) |
-| `!edit <number> <text>` | Edit a specific task by position |
-| `!remove <number>` | Remove a specific task by position |
-| `!focus <number>` | Set a task as your active/focused task |
-| `!start <number>` | Start a waiting task beside your focus (up to 3 going at once; with nothing going it becomes your focus) |
-| `!pause` | Pause your focus; your next started (or waiting) task takes over |
-| `!pause <number>` | Pause a specific task you started (it goes back to waiting) |
-| `!check` | Show your current active task, plus how many more you started |
-| `!check @user` | Show another user's active task and their started count (the `@` is optional, and trailing punctuation like `@user?` is ignored) |
-| `!today` | Show your active task, next two tasks (with their numbers), and how many more are queued |
-| `!next <text>` | Complete your active task and start a new one |
-| `!help` | Post the 3-step starter guide (the streamer can reword it) |
+| `!task <text>` | Add a task. Your first one becomes your focus. |
+| `!done` | Finish your focus. |
+| `!done <number>` | Finish task `<number>`. |
+| `!edit <number> <text>` | Replace the text of task `<number>`. |
+| `!remove <number>` | Take task `<number>` off the list without marking it done. |
+| `!focus <number>` | Make task `<number>` your focus. |
+| `!start <number>` | Start a waiting task beside your focus. |
+| `!pause` | Pause your focus; your next task takes over. |
+| `!pause <number>` | Pause task `<number>`, your focus or a started one. |
+| `!check` | Show your focus and how many more you started. |
+| `!check @user` | Show another viewer's focus. |
+| `!today` | Show your focus, your next two tasks and their numbers. |
+| `!next <text>` | Finish your focus and add a new task as your focus. |
+| `!help` | Post the starter guide (you can reword it). |
 
-### Who can add tasks
+`<number>` is the task's number from `!today`; `2` and `#2` both work.
 
-**Dashboard → Bot → Live controls → Who can add tasks** limits the two commands that create
-tasks, `!task` and `!next`. It saves the moment you pick a level:
+## Mod commands
+
+| Command | What it does |
+| --- | --- |
+| `!clear done` | Remove every finished task. |
+| `!clear all` | Remove every task. |
+| `!clear @user` | Remove every task one viewer added. |
+| `!timer start` | Start a session with your saved timer settings. |
+| `!timer start <pomos>` | Start a session of `<pomos>` focus blocks, 1 to 99. |
+| `!timer pause` | Pause the timer. |
+| `!timer resume` | Resume a paused timer. |
+| `!timer skip` | Skip to the next phase. |
+| `!timer reset` | Stop the session and go back to idle. |
+| `!timer eta` | Show the time left in this phase and in the session. |
+| `!mute` | Make the bot ignore every command and post nothing. |
+| `!unmute` | Turn the bot back on. |
+| `!block @user` | Ignore a viewer and remove every task they added. |
+| `!unblock @user` | Let a blocked viewer use commands again. |
+
+A viewer who isn't a mod gets your **Not a mod** reply.
+
+## Always-on commands
+
+These answer even when task or timer commands are switched off, but not while the bot is
+muted.
+
+| Command | What it does |
+| --- | --- |
+| `!dw` or `!dw help` | Post the built-in starter guide. |
+| `!dw help <command>` | Explain one command with an example, like `!dw help done`. |
+| `!dw commands` | Same as `!dwhelp`. |
+| `!dwhelp` | Post a link to this page. |
+| `!dwcommands` | Same as `!dwhelp`. |
+
+## Focus, started and waiting tasks
+
+Each viewer has one **focus** (the task they're on now), up to **2 started** tasks parked
+beside it, and any number of **waiting** tasks. That makes 3 going at once.
+
+- **Your first task becomes your focus.** Later ones wait in line.
+- **When your focus is done, removed or paused,** your oldest started task takes over, or
+  else your first waiting one.
+- **`!focus <number>`** keeps the old focus started if you have room; otherwise it goes back
+  to waiting.
+- **`!start` takes a waiting task only.** With nothing going it becomes your focus;
+  otherwise it is started beside it. With 3 already going, `!start` changes nothing and says
+  so.
+- **`!pause` goes back to waiting.** The task keeps its number.
+- **`!check` adds `(+n more started)`** when you have started tasks, for example
+  `you're on "write intro" (+1 more started).` The note is built in, so it works with a
+  reworded **Task check** reply.
+- **A word where a number belongs gets a usage hint.** `!done intro` doesn't finish your
+  focus; it tells you how to use `!done`.
+
+On the task overlay your focus row is tinted and labelled **Active**, and started rows are
+labelled **Started**; see [OBS overlays](/docs/overlays).
+
+## Task numbers and `!today`
+
+A task's number is its place in your own open list, starting at 1. `!today` is where chat
+shows it: `Now: #2 … · Next: #1 …`, with started tasks first under **Next**, then
+`+n more` when you have more open tasks. It shows only your own tasks.
+
+The streamer's tasks are pinned to the top of the list. Viewer tasks follow in the order
+they were added.
+
+## Limits
+
+| Limit | Value | What happens past it |
+| --- | --- | --- |
+| Open tasks per viewer from chat | 20 | `!task` and `!next` get **Task limit reached**. |
+| Open tasks for the whole instance, dashboard included | 200 | The same reply in chat; the dashboard says `The task list is full (200 open tasks). Finish or clear some first.` |
+| Tasks going at once per viewer | 3 | `!start` gets **Too many going (!start)**. |
+| Task text | 500 characters | Longer text is cut to 500. |
+| Blocked viewers | 200 | `!block` says the list is full. |
+
+Open tasks are waiting, started and focus tasks; finished ones don't count.
+
+## Who can add tasks
+
+**Bot settings → Overview → Live controls → Who can add tasks** limits the two commands that
+create tasks, `!task` and `!next`. It saves the moment you pick a level. The default is
+**Everyone**.
 
 | Level | Who can add tasks |
 | --- | --- |
-| **Everyone** (default) | Any viewer |
+| **Everyone** | Any viewer |
 | **Followers** | Followers, subscribers, VIPs and mods |
 | **Subscribers** | Subscribers (founders too), VIPs and mods |
 | **VIPs and mods** | VIPs and mods |
 
-- The streamer and mods can always add tasks. Every other command (`!done`, `!start`,
+- You and your mods can always add tasks. Every other command (`!done`, `!start`,
   `!check`, …) works for anyone who already has tasks.
 - Subscribers and VIPs come from the badges Twitch sends with each chat line, read by the bot
   page the same way it reads mod badges.
@@ -61,62 +137,44 @@ tasks, `!task` and `!next`. It saves the moment you pick a level:
   remembered for 7 days and a "not following" for 10 minutes, so a viewer who just followed
   gets in soon. Subscribers, VIPs and mods skip the check.
 - For **Followers**, the bot account must be a **mod** in your chat (`/mod YourBot`) and must
-  have been connected with the follower permission. A bot connected before this setting
-  existed needs one reconnect: Bot settings shows **Reconnect the bot to allow follower
-  checks** when it does.
+  have been connected with the follower permission. When it wasn't, Bot settings shows
+  **Reconnect the bot to allow follower checks**.
 - If Twitch can't answer (a hiccup, the bot isn't a mod, or it hasn't been reconnected), the
-  bot refuses the task rather than letting everyone in, and replies **Follow check failed**
-  ("I couldn't check your follow just now…"). The viewer can try again a minute later.
+  bot refuses the task rather than letting everyone in, and sends **Follow check failed**.
+  The viewer can try again a minute later.
 
-## Task commands (broadcaster / mods)
+## When the bot stays silent
 
-| Command | Description |
-| --- | --- |
-| `!clear all` | Clear all tasks from the list |
-| `!clear done` | Clear all completed tasks |
-| `!clear @user` | Remove all tasks from a specific user (the bot says so when that user had none) |
+Some lines get no reply on purpose:
 
-## Timer commands (broadcaster / mods)
+- **The bot is muted.** It ignores every command, yours included, and posts nothing. Only a
+  mod's `!unmute` gets through. The board and timer stay as they are. The **Mute bot** switch
+  in **Bot settings → Overview → Live controls** does the same.
+- **The viewer is blocked.** Their commands are ignored without a reply.
+- **The command's group is switched off.** Task and timer commands each have a switch on
+  **Bot settings → Commands** (and in Live controls). The always-on commands still answer.
+- **One viewer sent more than 6 commands in 30 seconds.** The extras are dropped without a
+  reply, counted over a rolling 30 seconds. You and your mods are never throttled.
+- **The line came from a Shared Chat partner.** During a Shared Chat session, lines copied in
+  from partner channels are ignored: their viewers can't add tasks here, and their mods and
+  bans don't touch your board.
+- **The line isn't a DireWork command.** The bot page only forwards lines that start with a
+  DireWork command or one of your aliases, so other bots' commands (`!lurk`, `!so`) cost
+  nothing.
 
-| Command | Description |
-| --- | --- |
-| `!timer start` | Start the timer with default settings |
-| `!timer start <cycles>` | Start the timer with a specific cycle count |
-| `!timer pause` | Pause the timer |
-| `!timer resume` | Resume the timer |
-| `!timer skip` | Skip the current phase |
-| `!timer reset` | Reset the timer to idle |
-| `!timer eta` | Show time remaining in the current phase and the whole session (while paused, the frozen time left) |
+Twitch's **Reply** button works: the `@name` Twitch puts at the start of a reply is skipped,
+so replying `!done` to the bot's message runs `!done`.
 
-Task numbers are the ones `!today` shows, so `!edit #2 …`, `!remove #2`, `!focus #2`, `!start #2` and `!pause #2` work as well as the plain number.
+## Muting and blocking
 
-When `!timer pause`, `resume` or `skip` can't do anything, the bot says why instead of
-replying "Done.": pausing a paused timer gets `The timer is already paused. Use !timer resume
-to continue.`, resuming a running one gets your **Timer Running** reply, and if another
-action changed the timer at the same moment it replies `The timer changed just before that,
-so I left it alone. Check it and try again.` These fixed replies aren't editable.
+- **You can't be blocked.** Your own commands always run, unless the bot is muted.
+- **Blocking removes the viewer's tasks.** `!unblock` restores their commands, not their
+  tasks.
+- **Blocking is by Twitch login.** A viewer who renames their account slips the block; block
+  the new name too. You can also edit the list in **Bot settings → Moderation → Blocked
+  viewers**.
 
-## Moderation commands (broadcaster / mods)
-
-| Command | Description |
-| --- | --- |
-| `!mute` | Pause the bot: it ignores every command and posts nothing |
-| `!unmute` | Resume the bot |
-| `!block @user` | Block a viewer and remove every task they added |
-| `!unblock @user` | Let a blocked viewer use commands again |
-
-- **Muted means everything.** While muted the bot ignores every command, task, timer and
-  meta commands included, and posts nothing in chat. The only command that works is a
-  mod's `!unmute`. The board and timer stay as they are. You can also flip the **Mute bot**
-  switch at the top of **Dashboard → Bot**.
-- **Blocked viewers get no reply.** The bot silently ignores their commands, and blocking
-  removes every task they added. `!unblock` restores their commands, not their tasks.
-- **The streamer can't be blocked**, and the streamer's own commands always run.
-- **Blocking is by Twitch login.** A viewer who renames their account slips the block;
-  block the new name too. The block list holds up to 200 names and is also editable under
-  **Moderation** on **Dashboard → Bot**.
-
-### Bans and timeouts
+## Bans and timeouts
 
 - **A timeout keeps the viewer's tasks.** Nothing changes on the board.
 - **A ban removes the viewer's tasks 5 minutes later**, so a mistaken ban can be undone
@@ -128,125 +186,120 @@ so I left it alone. Check it and try again.` These fixed replies aren't editable
 - **An unban on its own isn't visible to the bot** (Twitch chat doesn't announce it), so a
   viewer who is unbanned but stays quiet for those 5 minutes still loses their tasks.
 
-## Meta commands (always available)
-
-These commands are always enabled regardless of task or timer command settings (but, like
-everything else, they stay silent while the bot is muted).
-
-| Command | Description |
-| --- | --- |
-| `!dw` or `!dw help` | Posts the built-in 3-step starter guide. It can't be reworded, so it still works if the streamer customized `!help`. If task commands are off, it says so instead |
-| `!dw help <command>` | Explains one command in plain words with an example, like `!dw help task`. Takes `task`, `!task`, any capitalization, or one of the streamer's aliases; mod-only commands are marked "(mods only)". `!dw task` works too |
-| `!dw commands` | Same as `!dwhelp` |
-| `!dwhelp` | Posts a link to this commands reference page — or, if no docs URL is configured, an inline list of the available commands |
-| `!dwcommands` | Same as `!dwhelp` |
-
-## Active task and focus
-
-When you add your first task with `!task`, it automatically becomes your **active** task. Subsequent tasks are added as **pending**.
-
-- Your active task is what shows as your current focus in the overlay (a tinted row marked **Active**) and in `!check` responses.
-- When you complete a task with `!done`, the next pending task is automatically activated.
-- Use `!focus <number>` to manually switch which task is active. The number is the position in your task list (1-based). The old focus stays **started** if you have room, otherwise it goes back to waiting.
-
-## Started tasks (`!start` / `!pause`)
-
-Besides your one focus, you can keep up to **2 more tasks started**: in progress, but parked. That is **3 going at once**.
-
-- `!start 2` starts your task #2. If nothing is going yet, it becomes your focus (`Started "…", you. It's your focus now.`); otherwise the bot says how many you have going (`Started "…", you. 2/3 in progress.`).
-- With 3 already going, `!start` refuses and changes nothing: `you already have 3 going. Finish one with !done or pause one with !pause.` The limit is checked inside the database write, so two bot pages or two quick messages can never get past it.
-- `!start` only takes a waiting task; on your focus, a started task or a number you don't have it says `Nothing to start there`.
-- `!pause` with no number pauses your focus, like `!done` with no number finishes it. Your oldest started task takes over (or the first waiting one). `!pause 2` pauses task #2 if it's your focus or a started task; anything else gets `Nothing to pause`. A paused task goes back to waiting and keeps its number.
-- `!check` adds `(+n more started)` when you have started tasks, for example `you're on "write intro" (+1 more started).` This note is built in and works with a reworded **Task Check** reply.
-- When your focus is done, removed or paused, your oldest started task takes over before any waiting one.
-- On the stream's task overlay, your started tasks sit right under your focus with a small **Started** label in the username color. Only the focus row is tinted, so viewers can tell what you're on right now from what you have in hand.
-
-## Today's plan
-
-`!today` shows your active task first, followed by the next two tasks in your list, each with its number (`Now: #2 … · Next: #1 …`). Those are the numbers `!done`, `!edit`, `!remove`, `!focus`, `!start` and `!pause` take. Started tasks are listed right after your focus, as `Next`. If you have more open tasks, it shows how many remain. It only shows your own tasks; it does not assign due dates or expose another viewer's list.
-
 ## Command aliases
 
-Broadcasters can remap command names in **Bot settings → Commands** (`/dashboard/bot/commands`). For example, you could set `add` to map to `task`, so viewers can use `!add` instead of `!task`.
+**Bot settings → Commands → Aliases** gives a command another name. Map `add` to `task` and
+viewers can type `!add` instead of `!task`.
 
-An alias can point at any task or timer command (`task`, `done`, `edit`, `remove`, `focus`, `start`, `pause`, `check`, `today`, `next`, `help`, `clear`, `timer`) — not the meta or moderation commands (`!dw`, `!dwhelp`, `!dwcommands`, `!mute`, `!unmute`, `!block`, `!unblock`). Each alias and target is a single command name with no arguments, so `!ts` → `!timer start` is not supported. Aliases can't reuse a built-in command name, so the built-in commands always keep working regardless of your aliases.
+- An alias can point at `task`, `done`, `edit`, `remove`, `focus`, `start`, `pause`, `check`,
+  `today`, `next`, `help`, `clear` or `timer`. The always-on and moderation commands can't be
+  aliased.
+- An alias and its target are one command name each, with no arguments, so `!ts` →
+  `!timer start` isn't possible.
+- An alias can't reuse a built-in command name, so the built-in commands always work.
+- You can save up to 50 aliases, each up to 25 characters (not counting the `!`).
+- An open bot page picks up new aliases within an hour, or right away when you reload it.
+- After you update DireWork, an open bot page reloads itself once, between commands, so
+  commands added by the update work without you touching it.
 
-To save requests on Cloudflare's free plan, the bot page only forwards chat lines that start with a DireWork command or one of your aliases; other bots' commands (`!lurk`, `!so`) never leave the page. An open bot page picks up **new aliases**, and **new commands** from a DireWork update, within an hour; reload the bot page (or refresh the OBS browser source) to use them right away.
+## Replies
 
-## Task priority
+Most replies can be reworded on **Bot settings → Replies**, under **Task replies** and
+**Timer replies**. The names below are the labels on that page, in the same order. A few
+replies are [built in](#built-in-replies) and can't be changed.
 
-Tasks created by the broadcaster (stream owner) are pinned to the top of the list. Viewer tasks appear below in the order they were added.
+If you never edited a reply, a DireWork update brings its new default wording. Edited
+replies are never touched; **Reset to default** puts the default back.
 
-## Bot responses
+### Task replies
 
-All bot response messages are customizable from **Bot settings → Replies** (`/dashboard/bot/replies`). Task and timer command groups can be switched on or off individually on **Bot settings → Commands** (or the Overview).
-
-### Task bot responses
-
-| Message | Default | Variables |
+| Reply | Sent by | Default |
 | --- | --- | --- |
-| Task Added | `Added "{task}" to the pack, {user}.` | `{task}`, `{user}` |
-| No Task Added | `Your paws are full, {user}. Finish one with !done before adding another.` | `{user}` |
-| No Task Content | `Tell the pack what you're working on, {user}: !task [task]` | `{user}` |
-| No Task to Edit | `Nothing to edit there, {user}. Try !edit [number] [new task].` | `{user}` |
-| Task Edited | `Updated your task to "{task}", {user}.` | `{task}`, `{user}` |
-| Task Removed | `Removed "{task}" from the list, {user}.` | `{task}`, `{user}` |
-| Task Next | `Finished "{oldTask}". Now on "{newTask}", {user}.` | `{oldTask}`, `{newTask}`, `{user}` |
-| Admin Delete Tasks | `Cleared that viewer's tasks.` | none |
-| Task Done | `Nice work, {user}. "{task}" is done.` | `{task}`, `{user}` |
-| Task Check | `{user}, you're on "{task}".` | `{user}`, `{task}` |
-| Task Check User | `{user}, {user2} is on "{task}".` | `{user}`, `{user2}`, `{task}` |
-| No Task | `You don't have a task yet, {user}. Start one with !task [task].` | `{user}` |
-| No Task (Other) | `{user}, that viewer doesn't have a task right now.` | `{user}` |
-| Not Mod | `Sorry {user}, only mods can do that.` | `{user}` |
-| Cleared All | `Cleared every task.` | none |
-| Cleared Done | `Cleared the finished tasks.` | none |
-| Next No Content | `What's next, {user}? Try !next [task].` | `{user}` |
-| Task Started | `Started "{task}", {user}. {count}/{max} in progress.` | `{task}`, `{user}`, `{count}`, `{max}` |
-| Task Started as Focus | `Started "{task}", {user}. It's your focus now.` | `{task}`, `{user}` |
-| Too Many Going (`!start`) | `{user}, you already have {max} going. Finish one with !done or pause one with !pause.` | `{user}`, `{max}` |
-| Nothing to Start | `Nothing to start there, {user}. Pick a waiting task from !today, like !start 2.` | `{user}` |
-| Task Paused | `Paused "{task}", {user}. It waits in line until you !start it again.` | `{task}`, `{user}` |
-| Nothing to Pause | `Nothing to pause, {user}. !today shows what you have going.` | `{user}` |
-| Followers Only | `Only followers can add tasks here, {user}. Follow the channel, then try again.` | `{user}` |
-| Follow Check Failed | `I couldn't check your follow just now, {user}. Try again in a minute.` | `{user}` |
-| Subscribers Only | `Only subscribers can add tasks here, {user}.` | `{user}` |
-| VIPs and Mods Only | `Only VIPs and mods can add tasks here, {user}.` | `{user}` |
-| Viewer starter guide (`!help`) | `{user}, here's how it works: 1) Type !task and what you're working on, like !task read 10 pages. 2) Work along with the stream. 3) Type !done when you finish. Need more? Type !dw help` | `{user}` |
+| Viewer starter guide (!help) | `!help` | `{user}, here's how it works: 1) Type !task and what you're working on, like !task read 10 pages. 2) Work along with the stream. 3) Type !done when you finish. Need more? Type !dw help` |
+| Task added | `!task`, and `!next` with no focus | `Added "{task}" to the pack, {user}.` |
+| Task limit reached | `!task` or `!next` past a [limit](#limits) | `Your paws are full, {user}. Finish one with !done before adding another.` |
+| No task text (!task) | `!task` with no text | `Tell the pack what you're working on, {user}: !task [task]` |
+| Task done | `!done` | `Nice work, {user}. "{task}" is done.` |
+| Next task started | `!next` | `Finished "{oldTask}". Now on "{newTask}", {user}.` |
+| No task text (!next) | `!next` with no text | `What's next, {user}? Try !next [task].` |
+| Task check | `!check`, `!focus` | `{user}, you're on "{task}".` |
+| Task check (other user) | `!check @user` | `{user}, {user2} is on "{task}".` |
+| Task started | `!start` beside your focus | `Started "{task}", {user}. {count}/{max} in progress.` |
+| Task started as focus | `!start` with nothing going | `Started "{task}", {user}. It's your focus now.` |
+| Too many going (!start) | `!start` with 3 going | `{user}, you already have {max} going. Finish one with !done or pause one with !pause.` |
+| Nothing to start | `!start` on a task that isn't waiting | `Nothing to start there, {user}. Pick a waiting task from !today, like !start 2.` |
+| Task paused | `!pause` | `Paused "{task}", {user}. It waits in line until you !start it again.` |
+| Nothing to pause | `!pause` with nothing to pause | `Nothing to pause, {user}. !today shows what you have going.` |
+| Task edited | `!edit` | `Updated your task to "{task}", {user}.` |
+| Task removed | `!remove` | `Removed "{task}" from the list, {user}.` |
+| No task to edit | `!edit` without a valid number and text | `Nothing to edit there, {user}. Try !edit [number] [new task].` |
+| Cleared all | `!clear all` | `Cleared every task.` |
+| Cleared done | `!clear done` | `Cleared the finished tasks.` |
+| Mod cleared a user's tasks | `!clear @user` | `Cleared that viewer's tasks.` |
+| No task | `!done`, `!remove`, `!focus`, `!check` or `!today` with nothing to act on | `You don't have a task yet, {user}. Start one with !task [task].` |
+| No task (other user) | `!check @user` for a viewer with nothing going | `{user}, that viewer doesn't have a task right now.` |
+| Not a mod | A mod command from a viewer | `Sorry {user}, only mods can do that.` |
+| Followers only | `!task` or `!next` at **Followers** | `Only followers can add tasks here, {user}. Follow the channel, then try again.` |
+| Follow check failed | Twitch couldn't confirm the follow | `I couldn't check your follow just now, {user}. Try again in a minute.` |
+| Subscribers only | `!task` or `!next` at **Subscribers** | `Only subscribers can add tasks here, {user}.` |
+| VIPs and mods only | `!task` or `!next` at **VIPs and mods** | `Only VIPs and mods can add tasks here, {user}.` |
 
-If you never edited a reply, your bot picks up new default wording automatically when you update DireWork. Replies you customized are never touched; use **Reset to default** on the Bot settings page to get the stock wording back.
+### Timer replies
 
-### Timer bot responses
-
-| Message | Default | Variables |
+| Reply | Sent by | Default |
 | --- | --- | --- |
-| Not Running | `The timer isn't running. Start it first.` | none |
-| Wrong Command | `Didn't catch that. Try !timer start, pause, resume, skip, reset, or eta.` | none |
-| Timer Running | `The timer is already running.` | none |
-| Command Success | `Done.` | none |
-| Cycle Wrong | `Pick a cycle count from 1 to 99, like !timer start 4.` | none |
-| ETA | `This phase ends in {phase} · the session ends in {time}` | `{phase}`, `{time}` |
+| Command success | `!timer start`, `pause`, `resume`, `skip` or `reset` that worked | `Done.` |
+| ETA | `!timer eta` while the timer runs | `This phase ends in {phase} · the session ends in {time}` |
+| Timer not running | `pause`, `resume`, `skip` or `eta` with no session | `The timer isn't running. Start it first.` |
+| Unknown command | `!timer` with a missing or unknown word | `Didn't catch that. Try !timer start, pause, resume, skip, reset, or eta.` |
+| Timer already running | `!timer start` during a session, `!timer resume` when not paused | `The timer is already running.` |
+| Invalid cycle count | `!timer start <pomos>` outside 1 to 99 | `Pick a cycle count from 1 to 99, like !timer start 4.` |
 
-<Callout type="info">
-  The bot replies to `!timer` commands, but does not announce phase changes on
-  its own. DireWork runs on Cloudflare Workers with no always-on process, so
-  there is nothing to fire a message when a focus block ends — the overlay is
-  what shows the current phase. Editable "focus started" / "break started" /
-  "stream starting" / "timer finished" messages used to exist here but never
-  sent anything, so they were removed.
-</Callout>
+The bot doesn't announce phase changes on its own: nothing runs between requests to send
+one. The timer overlay shows the current phase.
 
-### Message variables reference
+### Variables
 
-| Variable | Description |
+Each default above uses every variable its reply can take. `{user}` and `{channel}` work in
+every reply.
+
+| Variable | Value |
 | --- | --- |
-| `{user}` | The Twitch display name of the person who ran the command |
-| `{user2}` | The Twitch display name of the target user (e.g., `!check @other`) |
-| `{task}` | The task text content |
-| `{oldTask}` | The task that was just completed (used in `!next`) |
-| `{newTask}` | The new task now being tracked (used in `!next`) |
-| `{count}` | How many tasks the viewer has going after `!start` (focus + started) |
+| `{user}` | The display name of the viewer who sent the command |
+| `{channel}` | Your channel's display name |
+| `{task}` | The task's text |
+| `{oldTask}` | The task `!next` just finished |
+| `{newTask}` | The task `!next` just started |
+| `{user2}` | The display name of the viewer `!check @user` looked up |
+| `{count}` | How many tasks the viewer has going after `!start`, focus included |
 | `{max}` | The most tasks one viewer can have going at once (3) |
-| `{channel}` | The Twitch channel name, used as @mention to ping chat |
-| `{phase}` | Time remaining in the current phase, as a relative duration (e.g., `18m`) |
-| `{time}` | Time remaining until the whole session ends, as a relative duration (e.g., `1h 55m`) |
+| `{phase}` | Time left in the current phase, such as `18m` |
+| `{time}` | Time left in the whole session, such as `1h 55m` |
+
+### Reply limits
+
+- **A reply can be up to 300 bytes.** Most letters are 1 byte; an emoji is up to 4.
+- **Each variable can appear up to 4 times** in one reply.
+- **A sent reply is held to 450 bytes.** When long task text would push it over, the task
+  text is shortened with `…` so the rest of the reply still fits.
+
+### Built-in replies
+
+These replies are fixed and don't appear on the Replies page:
+
+- **Usage hints.** `!remove`, `!focus` and `!start` without a number get
+  `Which task, <name>? Use !remove [number]. !today lists your open tasks with their numbers.`
+  (with that command's name). `!done`, `!pause`, `!check` and `!clear` with the wrong kind of
+  argument get a similar hint.
+- **`!clear @user` for a viewer with no tasks:** `<login> has no tasks to clear.`
+- **Timer edge cases.** `The timer is already paused. Use !timer resume to continue.`, and
+  `The timer changed just before that, so I left it alone. Check it and try again.` when
+  another action changed the timer at the same moment. While paused, `!timer eta` says
+  `The timer is paused with … left in this phase and … left in the session.`
+- **`!next` racing another change:** `Your current task changed before I could replace it, <name>. Check it with !check and try !next again.`
+- **Moderation replies** to `!mute`, `!unmute`, `!block` and `!unblock`, such as
+  `Muted. I'll ignore commands and stay quiet until a mod sends !unmute.`
+- **Everything `!dw` says**, so the starter guide still works when `!help` is reworded. While
+  task commands are off it says the task list is off instead.
+- **The `!dwhelp` link**, `<DOCS_URL>/docs/chat-commands`. That is this page, unless your
+  instance sets [`DOCS_URL`](/docs/environment-variables) to its own copy of the docs.

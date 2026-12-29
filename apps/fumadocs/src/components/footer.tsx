@@ -1,28 +1,33 @@
 // Site-wide footer for the docs + marketing site, rendered once by the root layout.
-// The copyright line follows the repo's footer convention (AGENTS.md "Footer Convention"),
+// The copyright line follows the repo's footer convention (docs/agents/frontend.md "Footer Convention"),
 // shared with the web app's footer in apps/web/src/app/(app)/layout.tsx.
 
-import Link from "next/link";
+import Link from "fumadocs-core/link";
 
 import { BRAND } from "@dirework/overlay-kit";
 import { BrandMark } from "@/lib/layout.shared";
 
-/** Footer nav columns: `[label, href]` pairs. External URLs go through next/link too. */
+/**
+ * Footer nav columns: `[label, href]` pairs, each label the linked page's sidebar title.
+ * fumadocs' Link (the one MDX links use) keeps internal paths on next/link and opens external
+ * URLs in a new tab with rel="noreferrer noopener", so the footer follows the same rule as the
+ * docs pages.
+ */
 const groups = [
   {
     title: "Product",
     links: [
       ["Features", "/docs/features"],
-      ["Overlays & themes", "/docs/overlays"],
+      ["OBS overlays", "/docs/overlays"],
       ["Chat commands", "/docs/chat-commands"],
     ],
   },
   {
     title: "Get started",
     links: [
-      ["Getting started", "/docs/getting-started"],
-      ["Deployment", "/docs/deployment"],
-      ["Twitch setup", "/docs/twitch-oauth"],
+      ["Deploy on Cloudflare", "/docs/deployment"],
+      ["Your first stream", "/docs/first-stream"],
+      ["Try it locally", "/docs/getting-started"],
     ],
   },
   {

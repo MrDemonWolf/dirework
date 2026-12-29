@@ -3,7 +3,13 @@
 This is an operator checklist, not a production certification. DireWork supports one
 streamer per instance on Workers + D1, within the Cloudflare account's free quotas.
 No paid service is required. See [service decisions](decisions/0001-cloudflare-services.md)
-and the [deployment guide](../apps/fumadocs/content/docs/deployment.mdx).
+and the [deployment guide](../apps/fumadocs/content/docs/deployment/index.mdx).
+
+There are two deploy paths. GitHub Actions with Alchemy is the supported one, and the upstream
+instance uses it. The Deploy to Cloudflare button (Wrangler and Workers Builds) is in beta: CI
+checks its config and dry-runs its deploy script, but it has not run end to end on a live
+account ([guide](../apps/fumadocs/content/docs/deployment/one-click.mdx)). The two record D1
+migrations differently, so an instance stays on the path it was deployed with.
 
 ## Before relying on a deployment
 
@@ -21,7 +27,8 @@ and the [deployment guide](../apps/fumadocs/content/docs/deployment.mdx).
   `exceededResources` outcome (error 1102), and compare them with the
   [CPU baseline](#cpu-baseline).
 - [ ] Review deploy-secret placement, MFA, least-privilege access and effective branch
-  protection/rulesets. Follow `TODO.md` and `SECURITY.md`; preserve Alchemy state credentials.
+  protection/rulesets. Follow `TODO.md` and `SECURITY.md`. On the GitHub Actions path, preserve
+  the Alchemy state credentials; on the button path, turn off preview builds.
 - [ ] Run `bun run recovery:check`, then practice restoring an actual private export into a
   separate test database. The synthetic local drill does not prove production Time Travel.
 - [ ] Verify deployed telemetry settings. Redacted application logs remain useful; disabling
@@ -121,7 +128,8 @@ Local integration checks on October 25, 2026 passed: dependency audit, lint, typ
 coverage across eight test packages, docs and Worker builds, free-tier bundle budgets,
 runtime smoke checks, synthetic database recovery and all 79 desktop/mobile browser tests.
 This is a dated verification snapshot, not a production certification. Rerun the shared
-CI checks for later changes.
+CI checks for later changes. The Deploy to Cloudflare button path has only CI's dry run and unit
+tests behind it; its first live deploys are the evidence still missing.
 
 Production Twitch/OBS behavior, notification delivery, account quotas and recovery of
 real credentials require operator verification. Deployment responses and local tests

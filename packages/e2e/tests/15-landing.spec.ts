@@ -66,7 +66,7 @@ test("a cookie-less visitor's landing costs the api no request", async ({ page }
 });
 
 test("the first HTML response already holds the finished landing", async ({ page }) => {
-  // No loading.tsx wraps / (AGENTS.md "Shell hold"), so nothing streams until the page's
+  // No loading.tsx wraps / (docs/agents/rendering.md), so nothing streams until the page's
   // ownership and session checks answer, and the landing is written straight into <main>.
   // With one, <main> held the skeleton and the landing came after the shell in a hidden
   // segment, for React to swap in.

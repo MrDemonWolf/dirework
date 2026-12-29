@@ -1,193 +1,127 @@
 ---
-title: Overlays
-description: How to add DireWork overlays to OBS
+title: OBS overlays
+description: Add the timer and the task list to OBS as browser sources. Each overlay has its own private URL, draws on a transparent background and keeps itself up to date.
 ---
 
-DireWork provides two overlays that you add as browser sources in OBS (or any streaming software that supports them).
+import { Step, Steps } from "fumadocs-ui/components/steps";
+
+DireWork has two overlays, a timer and a task list. Each one is a web page you add to OBS,
+or any streaming app with browser sources, by its URL. They update on their own while the
+stream runs. To change how they look, use the [Theme Center](/docs/theme-center).
 
 ## Overlay URLs
 
-After signing in, go to your **Dashboard**. Both overlay URLs are in **OBS sources**, under the timer controls, one tab each:
+Both URLs are on the dashboard, in **OBS sources** under the timer controls, one tab each:
 
-- **Timer** tab: the **Timer overlay** URL, `/overlay/t/{token}`
-- **Tasks** tab: the **Tasks overlay** URL, `/overlay/l/{token}`
+- **Timer** tab: the **Timer overlay** URL, `/overlay/t/<token>`
+- **Tasks** tab: the **Tasks overlay** URL, `/overlay/l/<token>`
 
-Each overlay has its own private URL. The row is masked by default: use the Show button to reveal it, or the Copy button to copy the full URL.
+Each row is masked: **Show** reveals the URL and **Copy** copies it. Steps 3 and 4 of the
+**Set up streaming** checklist hand out the same two URLs.
 
-<Callout type="warn">
-  Keep your overlay tokens private. Anyone with the URL can view your overlay. If a token leaks, use the Reset button next to the URL to issue a new one.
+<Callout type="warn" title="Keep the URLs private">
+  Anyone with a URL can show that overlay. If one leaks, click **Reset** beside it: the old
+  URL goes blank (fully transparent) at once, and OBS shows nothing until you paste in the
+  new one. A reset also un-checks that step of the checklist.
 </Callout>
 
-## Adding to OBS
+## Add to OBS
 
-OBS 31+ is recommended. OBS 28–30 is untested; OBS 27.1's Chromium 75-era
-browser source can't run DireWork's bundles.
+OBS 31 or later is recommended. OBS 28 to 30 are untested, and OBS 27.1's browser source
+can't run DireWork.
 
-1. In OBS, click the **+** button under Sources
-2. Select **Browser**
-3. Name it (e.g. "DireWork Timer" or "DireWork Tasks")
-4. Paste the full overlay URL (e.g. `http://localhost:3001/overlay/t/YOUR_TOKEN`)
-5. Set the dimensions:
-   - **Timer:** 300 x 300 (the timer scales to fill the browser source, so any size works)
-   - **Task List:** 700 x 800
-6. Check **"Shutdown source when not visible"** (recommended — the source reloads cleanly when you switch scenes)
-7. Click **OK**
+<Steps>
+<Step>
+In OBS, click **+** under **Sources** and pick **Browser**.
+</Step>
+<Step>
+Name it, for example `DireWork Timer` or `DireWork Tasks`, and paste the overlay URL.
+</Step>
+<Step>
+Set **Width** and **Height** to the size in the table below.
+</Step>
+<Step>
+Tick **Shutdown source when not visible**, then click **OK**.
+</Step>
+</Steps>
 
-## Timer overlay
+| Overlay | Source size | How it fills the source |
+| --- | --- | --- |
+| Timer | 300 × 300 | Scales to fill the source and keeps its shape, so any size works |
+| Task list | 700 × 800 | Fills the source; a longer list scrolls by default |
 
-The timer overlay shows:
-- Current phase label (defaults are wolf-themed and editable in Theme Center — e.g. "Pack Gathering", "On the Hunt", "Den Rest", "Pack Slumber", "Paws'd", "Hunt Complete")
-- Countdown timer with configurable font
-- Cycle count (e.g. 1/4)
-- Progress ring (circle or rounded rectangle shape)
+The dashboard shows the same sizes beside each URL. If you change the timer's **Width** and
+**Height** in the Theme Center, give the source the size the Theme Center preview shows.
 
-While the timer is idle, the overlay shows a full preview — the configured work length plus a full progress ring — rather than appearing blank, so you can position it during setup.
-
-The timer automatically transitions through phases: Starting (5s countdown) → Focus → Break → Focus → … with a Long Break replacing the regular Break every few cycles (4 by default), ending in Done after the final Focus. The timer moves forward whenever something is watching it: an open timer overlay in OBS checks in every few seconds and advances the timer on its own — no dashboard tab needs to stay open. The dashboard or an incoming chat command will nudge it forward too.
-
-### Progress ring shapes
-
-The timer supports two progress ring shapes:
-
-- **Circle** — Standard circular ring using SVG `<circle>`
-- **Rounded Rectangle (Squircle)** — macOS-style rounded corners, drawn as an SVG `<path>`. The corner radius comes from the **Background border radius** setting (default 22%), which is shared with the container — there is no separate ring radius. Set that value to `50%` to switch the ring to a full circle instead.
-
-## Task list overlay
-
-The task list overlay shows:
-- Header with "Tasks" title and completion count
-- Tasks grouped by author — each author gets a styled card with a tinted header row showing their name and done/total count
-- Individual tasks render inside their author's group container
-- Checkboxes (or bullets) for task status
-- Completed tasks with strikethrough text
-
-The task a viewer is working on right now gets a soft tint in the username color and an **Active** label at the end of the row. Nothing pulses or glows.
-
-When scroll is enabled, the task list loops in a smooth, continuous scroll so every task gets screen time. You can turn scroll off in the Theme Center to show a fixed list instead; when the list is longer than the overlay, a "+N more" line at the bottom says how many tasks are cut off.
-
-## Dashboard preview
-
-The dashboard shows a live preview of each overlay under its URL, beside the timer controls and the task board. Use **Live preview** to turn a preview on or off. Previews are off by default: a preview polls the API like a real overlay for as long as it is shown. It pauses while the dashboard tab is hidden (say, while you are in OBS) and refreshes when you come back. The URL you paste into OBS has no preview flag, so OBS keeps updating in the background as before.
-
-## Customization with Theme Center
-
-Both overlays are fully customizable through the **Theme Center** at `/dashboard/styles`. This is a visual editor with a live preview panel.
-
-The preview sits beside the editor (below it on a phone) and shows one overlay at a time:
-pick **Timer** or **Tasks**, then a backdrop — dark, light, bright (a sunny camera feed, the
-hardest case for light text) or a checkerboard that shows what is transparent. The task list
-is drawn at the recommended 700 × 800 source size and scaled down, so its proportions match
-OBS. The sample tasks and countdown are the same demo session the docs and landing page use.
-
-Edits stay in the preview until you save. The chip above the preview reads **Previewing
-unsaved changes** while they differ from what is live, and **Matches the saved theme** once
-they don't; the save bar at the bottom says the change is **not on stream yet**. **Save
-changes** updates both OBS overlays in one step; **Reset** discards every edit since the last
-save.
-
-The presets sit in a gallery at the top (arrow keys move between them; Enter or Space applies
-one). Below it, the editor has three tabs — **Timer style**, **Task style** and **Phase
-labels** — and a dot on a tab means it holds unsaved edits. Each style tab is split into four
-sections: **Colors** (open first), **Typography**, **Layout** and **Opacity**. Inside a
-section, settings are grouped by the part of the overlay they change (the panel, the progress
-ring, the header, task rows…).
-
-Two resets put values back to the **Default** theme without saving: a section's **⋯** menu →
-**Reset section** resets just that section of that overlay, and the **⋯** menu beside the
-page title → **Reset theme to Default** resets both overlays' styles (phase labels stay).
-Both ask first, and neither reaches your stream until you press **Save changes**.
-
-### Timer overlay settings
-
-| Section | Options |
-| --- | --- |
-| **Colors** | Panel background; progress ring fill and track; text color and outline color |
-| **Typography** | Font family, outline size; phase label, countdown and pomo counter sizes |
-| **Layout** | Width, height, corner radius; show ring, ring width, ring gap |
-| **Opacity** | Panel background; ring fill and track |
-
-The **Phase labels** tab sets the text for each of the seven phases — Idle, Starting, Focus,
-Break, Long break, Paused, Done. Defaults are wolf-themed: "Resting", "Pack Gathering",
-"On the Hunt", "Den Rest", "Pack Slumber", "Paws'd", "Hunt Complete". Each label holds up to
-16 characters (an emoji counts as one), so it fits inside the ring; the field shows a counter
-as you get close. A longer label saved by an earlier version shows cut to 16 characters.
-
-> The progress ring has no dedicated shape control — its shape follows the panel's
-> **Corner radius** (Layout). Set the border radius to `50%` for a circle; any other value (e.g. `22%`)
-> renders a rounded rectangle (squircle).
-
-> The default text is 20px (label), 64px (countdown) and 18px (cycle), sized for `25:00` in
-> a 300×300 timer. Text always stays inside the ring: if a line (a long phase label, a wide
-> font, a big size, or a circle ring) would cross it, that line shrinks just enough to fit.
-> It never grows past the size you set, and a label too long even at half size ends in "…".
-> With **Show hours** on, the longer `01:25:00` is drawn no wider than `25:00` would be.
-
-### Task list overlay settings
-
-| Section | Options |
-| --- | --- |
-| **Colors** | Background, text and border colors for the header, body and task rows; fallback username color (used when a viewer has no Twitch chat color); done-task background and text; checkbox background, border and tick; bullet color |
-| **Typography** | Header and body fonts; header and task font sizes; tick icon and size; bullet icon and size |
-| **Layout** | Show done tasks, show count, checkboxes, cross out done tasks, lines per task; scroll on/off, speed and loop gap; heights, padding, margins, border widths, corner radii and max width |
-| **Opacity** | Background opacity of the header, body, task rows, done tasks and checkboxes |
-
-Bullet settings appear only while **Checkboxes** is off. The tick and the bullet are picked
-from a fixed set of icons (dot, circle, check, check in a circle or square, star, sparkles,
-arrow, chevron, paw print, heart, flame, lightning, or none), drawn in the tick or bullet
-color at the size you set. A custom character saved by an earlier version shows as the
-matching icon (a ✔ as the check, a • as the dot), or as the default icon.
-
-### Size limits
-
-Every size field has a range, and the Theme Center won't save a value outside it: the field
-says the range, the arrow keys stop at its ends, and **Save** stays off until it is fixed.
-A value saved before these limits existed shows at the nearest end of its range.
-
-| Field | Range |
-| --- | --- |
-| Timer width and height | 120–1200px, 10–100% or 10–100vw/vh |
-| Timer phase label / countdown / pomo counter font | 14–48px / 32–160px / 12–48px (or 2–40vw/vh) |
-| Timer text outline | 0–6px |
-| Ring width and ring gap | 0–40px |
-| Task header height / header font | 24–160px / 16–72px |
-| Task font | 16–64px |
-| Paddings and margins | 0–48px (paddings take up to four values) |
-| Border widths | 0–12px |
-| Corner radii | 0–64px (checkbox 0–32px, timer panel 0–600px) or 0–50% |
-| Task max width | 100–2000px or 10–100% |
-| Checkbox and bullet size / tick size | 12–64px / 8–64px |
-| Scroll speed / loop gap | 1–200 px/s / 0–300px |
-
-rem and em count as 16px.
-
-### Theme presets
-
-The Theme Center includes 6 built-in presets to get you started. All of them share the same
-proportions: a thick progress ring, a large countdown, large task text, and no outlines around
-the panels.
-
-1. **Default** — Midnight blue with a cyan ring. A fresh install starts on this preset.
-2. **Ocean Depths** — Deep navy with a teal ring and teal names
-3. **Liquid Glass Dark** — Translucent graphite panels with a blue ring
-4. **Cozy Cottage** — Soft cream panels with brown text and a gold ring
-5. **Minimal Light** — Plain white with an indigo ring and thin grey edges
-6. **Twitch Purple** — Near-black panels with a Twitch purple ring and lavender names
-
-Apply a preset as a starting point, then customize individual settings to match your stream.
-
-If you never changed a style, your overlays pick up new default styles when DireWork updates
-them. Any group of settings you changed (for example the ring, or the task header) stays exactly
-as you saved it.
+<Callout type="info" title="Why shut down hidden sources?">
+  An overlay that isn't on screen then stops checking for updates, and it loads fresh when
+  its scene comes back. The bot widget is the exception: it must keep running, so
+  [leave that box unticked](/docs/bot#where-to-keep-the-bot-page) for it.
+</Callout>
 
 ## Transparent background
 
-The overlays render with a transparent background by default. In OBS, the browser source will show only the timer or task list widget without any background, making it easy to layer over your stream.
+Both overlays draw only the timer panel and the task list, with nothing behind them, so they
+sit on top of your scene. To see how a theme looks over a light or busy scene before you
+save it, use the [Theme Center preview](/docs/theme-center#preview).
+
+## Timer overlay
+
+The timer shows the phase label, the countdown, the cycle count (for example `2/4`) and a
+progress ring. The countdown reads `25:00`, and from an hour up `1:25:00`.
+
+While the timer is idle, the overlay shows a full preview, the configured focus length with
+a full ring, so you can position it during setup. A run goes Starting (a 5-second countdown)
+→ Focus → Break → Focus → …, with a Long break in place of every fourth Break by default,
+and ends on Finished after the last Focus, with no break after it. The focus, break and
+long break lengths and the cycle counts are under **Edit session settings** on the
+dashboard; the 5-second start and the missing final break are fixed.
+
+The timer moves on whenever something is watching it. An open timer overlay checks in every
+5 seconds and advances the timer itself, so no dashboard tab needs to stay open. The
+dashboard and chat commands move it along too.
+
+## Task list overlay
+
+- A **Tasks** header with a done / total count.
+- Tasks grouped by viewer: each group has a header row with the viewer's name and their
+  own done / total count.
+- In each group, the viewer's focus task comes first, then their started tasks, then the
+  rest.
+- The focus task gets a soft tint and an **Active** label in the Theme Center's **Fallback
+  username** color. A started task gets a **Started** label in that color and no tint. Nothing pulses or glows.
+- Done tasks are crossed out (**Cross out done tasks**), or left off when **Show done tasks**
+  is off.
+- Long task text wraps, up to **Lines per task** lines (4 by default), and then ends in "…".
+
+With scrolling on, a list longer than the overlay loops in a slow, continuous scroll so
+every task gets screen time. With it off, the overlay shows only whole rows, and a "+N more"
+line at the bottom says how many are cut off. Both settings are in the
+[Theme Center](/docs/theme-center).
+
+## Live preview on the dashboard
+
+In **OBS sources**, **Live preview** shows the selected tab's overlay as OBS draws it. There
+is one preview at a time: switching between **Timer** and **Tasks** swaps it. On a wide
+window it opens as a column beside the timer, closed with **Close live preview**; on a
+narrow one it sits under the URL.
+
+The preview is off by default, because while it shows it checks for updates like a real
+overlay. It pauses while the dashboard tab is hidden, say while you're in OBS. The URL you
+paste into OBS has no preview flag, so OBS keeps updating in the background.
 
 ## How updates work
 
-Both overlays check for changes every **few seconds**. When you start the timer,
-add a task, or make any change on the dashboard, the overlay picks it up within a few
-seconds.
+Both overlays check for changes every 5 seconds, so a timer start, a new task or a saved
+theme reaches OBS within a few seconds. The countdown doesn't wait for those checks: it
+ticks smoothly on the overlay, worked out from the timer's end time. If a check fails, the
+overlay keeps showing what it last had.
 
-The timer countdown itself doesn't wait for those checks — it ticks down smoothly on the
-overlay, computed from the timer's end time. Your viewers never see a stuttering clock.
+An overlay shows nothing until its first answer arrives, and nothing at all while its URL
+is wrong or has been reset, so a stale URL in OBS goes blank instead of showing a fake
+`00:00` or an empty list. If the page itself crashes, it goes blank and tries again 10
+seconds later.
+
+After you deploy an update, each open overlay reloads itself once, a minute or so after the
+new version goes live. The task list reloads at once; the timer waits until it isn't
+counting down (idle, paused or finished), so viewers never see the clock jump.

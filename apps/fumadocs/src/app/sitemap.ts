@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 
 import { BRAND } from "@dirework/overlay-kit";
 
-import { source } from "@/lib/source";
+import { getPagesInSidebarOrder } from "@/lib/source";
 
 const BASE = BRAND.links.docs;
 
@@ -10,7 +10,8 @@ const BASE = BRAND.links.docs;
 export const dynamic = "force-static";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const docs = source.getPages().map((page) => ({
+  // Sidebar order, so the sitemap lists pages the way a reader meets them.
+  const docs = getPagesInSidebarOrder().map((page) => ({
     url: `${BASE}${page.url}`,
     changeFrequency: "weekly" as const,
     priority: 0.7,

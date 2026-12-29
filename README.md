@@ -1,17 +1,14 @@
 # DireWork - Pomodoro Timer and Task List for Twitch
 
-DireWork is a personal project built for my own Twitch
-co-working and body-doubling streams. It combines a
-Pomodoro timer, viewer task list, and Twitch chat bot into
-a single self-hosted tool with customizable OBS overlays.
+Run a Pomodoro timer and a shared task list on your Twitch stream. Viewers
+add and finish tasks from chat, and both show up as OBS overlays you can
+restyle. I built DireWork for my own co-working and body-doubling streams.
 
-It is open source and supports Cloudflare's free plan for the core app,
-within the account's usage limits. Free-tier support is a project commitment;
-no paid Cloudflare service is required. Fork it and deploy your own instance:
-one streamer, one owner, one channel.
+You host it yourself on Cloudflare's free plan, within your account's usage
+limits. No paid Cloudflare service is required. MrDemonWolf, Inc. does not
+offer hosted instances.
 
-DireWork is always self-hosted. MrDemonWolf, Inc. does not offer hosted instances
-or a managed hosting service.
+One streamer, one owner, one channel.
 
 ## Features
 
@@ -43,20 +40,33 @@ or a managed hosting service.
 
 ## Getting Started
 
-For full setup instructions including Twitch OAuth, bot
+For full setup instructions including the Twitch app, bot
 account configuration, and OBS setup, see the
 **[Documentation](https://dirework.mrdemonwolf.dev)**.
 
-**[Deploy on Cloudflare](https://dirework.mrdemonwolf.dev/docs/deployment#quick-start)**
-opens the guided setup. The core app supports the free tier; no paid service or
-local development setup is required. Initial setup needs your Twitch keys and
-GitHub secrets; the link does not provision resources with one click.
+DireWork deploys to your own Cloudflare account, on the free plan,
+in one of two ways
+([compare them](https://dirework.mrdemonwolf.dev/docs/deployment#choose-how-to-deploy)):
 
-1. Follow the short setup checklist, run **Actions → Deploy → Run workflow** in
-   your fork, then claim the instance immediately with your streamer account.
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/mrdemonwolf/dirework)
+
+- **Deploy to Cloudflare button (beta)** - Cloudflare copies the
+  repository into your Git account and deploys both Workers from it;
+  you paste two Twitch keys. See the
+  [button guide](https://dirework.mrdemonwolf.dev/docs/deployment/one-click).
+- **GitHub Actions** - The fully supported path: fork the repository,
+  add seven secrets and two variables, and run the Deploy workflow. See
+  the [GitHub Actions guide](https://dirework.mrdemonwolf.dev/docs/deployment/github-actions).
+
+Then:
+
+1. Claim the instance with your streamer account the moment the first
+   deploy finishes.
 2. Connect your bot account in Dashboard → Bot.
-3. Keep one bot page open (the invisible widget in OBS or Moblin, or the dock in OBS or a browser tab); chat commands require it.
-4. Add the timer and task overlays to OBS and try a task command and timer cycle.
+3. Keep one bot page open (the invisible widget in OBS or Moblin, or the
+   dock in OBS or a browser tab); chat commands require it.
+4. Add the timer and task overlays to OBS and try a task command and a
+   timer cycle.
 
 To try it locally first, follow [Development](#development).
 
@@ -114,9 +124,9 @@ groups, set up command aliases, and copy your bot page link.
 The bot listens to chat while its page is open. Pick how you run it: the **widget** is
 blank and transparent, so it can sit on any OBS or Moblin scene; the **dock** shows status
 and controls in an OBS custom browser dock or a pinned tab. Keep to one
-copy: a second one is harmless (DireWork runs each chat
-message once, by its Twitch message id), but it doubles the
-Worker requests every command costs.
+copy: only one bot page joins chat at a time. A second one stands by
+without connecting (the dock's **Take over** button moves the chat to
+it) and still costs about 30 Worker requests an hour.
 
 Treat the bot console and overlay URLs as bearer credentials: anyone with a copied
 link can use it until you regenerate the corresponding token.
@@ -132,7 +142,7 @@ link can use it until you regenerate the corresponding token.
 | Database  | Cloudflare D1 (SQLite) + Drizzle ORM                |
 | Chat Bot  | IRC-over-WebSocket in a token-gated browser page    |
 | Runtime   | Cloudflare Workers (web via OpenNext)               |
-| Deploy    | Alchemy (infrastructure-as-code) + GitHub Actions   |
+| Deploy    | Alchemy + GitHub Actions; Wrangler + Workers Builds |
 | Docs      | Fumadocs                                            |
 | Monorepo  | Turborepo + Bun workspaces                          |
 
@@ -163,7 +173,7 @@ link can use it until you regenerate the corresponding token.
 3. Create your environment file:
 
    ```bash
-   cp .env.example packages/infra/.env
+   cp packages/infra/.env.example packages/infra/.env
    ```
 
    Fill in `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` from
@@ -186,7 +196,8 @@ link can use it until you regenerate the corresponding token.
 
 - `bun run dev` - Start all apps with a local D1 database
 - `bun run dev:web` - Start only the web app (standalone Next dev on port 3001; the API comes from `bun run dev` or a deployed origin)
-- `bun run build` - Build all apps for production
+- `bun run build` - Build all apps for production (a no-op inside
+  Cloudflare Workers Builds, where the deploy script builds the web app)
 - `bun run lint` - Lint and format-check with Biome
 - `bun run audit:dependencies` - Fail on unmitigated high-severity dependency advisories
 - `bun run lint:fix` - Apply Biome's safe lint fixes and formatting
@@ -195,39 +206,51 @@ link can use it until you regenerate the corresponding token.
 - `bun run check-types` - Run TypeScript type checking
 - `bun run test` - Run unit tests across all packages
 - `bun run test:coverage` - Run tests with coverage thresholds enforced
+- `bun run e2e:install` - Install the Chromium build the browser tests use
+- `bun run e2e` - Run the Playwright browser tests against both Workers in
+  local workerd (build the web Worker first:
+  `bun run --cwd apps/web build:worker`)
+- `bun run e2e:docs` - Run the docs site's browser tests (build the docs first:
+  `bun run build --filter=fumadocs`)
 - `bun run recovery:check` - Check a synthetic local database export/import; does not access production
 - `bun run clean` - Remove generated build and type artifacts
 - `bun run db:generate` - Generate a new Drizzle migration from schema changes
-- `bun run deploy` - Deploy both workers and the database to Cloudflare
+- `bun run deploy` - Deploy both workers and the database to Cloudflare with
+  Alchemy (inside Workers Builds, the Deploy button's deploy script runs instead)
 - `bun run destroy` - Tear down the Cloudflare deployment
-
-### Testing
-
-- **Vitest** for unit testing across all packages
-- Tests cover the timer state machine, task/timer services,
-  config build/flatten helpers, round-trip consistency, display
-  utilities, task grouping, and token verification
-- Run with `bun run test`
 
 ### Code Quality
 
 - **TypeScript** in strict mode across all packages
 - **Biome** for linting and formatting, enforced in CI
+- **Vitest** unit tests across all packages, with coverage thresholds;
+  anything that depends on SQL runs against real SQLite
+- **Playwright** browser tests drive both Workers in local workerd over
+  a fresh local D1 database, including axe accessibility scans
 - **Drizzle ORM** for type-safe database access
 - **tRPC** for end-to-end type-safe API layer
 - **t3-env** for environment variable validation
 - **Turborepo** for monorepo build orchestration
-- **GitHub Actions** runs one shared verification pipeline (dependency audit, lint, type check, tests with
-  coverage thresholds, production build) on every push, and again before any deploy.
-  CodeQL adds extended static security analysis on pushes, pull requests, and weekly.
+- **GitHub Actions** runs one shared Verify pipeline on every pull request,
+  on pushes to `dev`, and before every deploy: dependency audit, design-token
+  drift check, lint, type check, tests with coverage thresholds, a local
+  database recovery drill, production build, Worker size, startup and client
+  JavaScript budgets, a Worker smoke test, and the browser tests. CodeQL adds
+  extended static security analysis on pushes, pull requests, and weekly.
   Actions are SHA-pinned and kept current by Dependabot.
 
 ## Deployment
 
-DireWork deploys to Cloudflare Workers via GitHub Actions:
-set seven repository secrets and two variables, push to `main`. Both
-workers, the D1 database, and its migrations are managed by
-[Alchemy](https://alchemy.run).
+DireWork deploys to Cloudflare Workers in one of two ways. Pick one per
+instance and stay on it: the two record database migrations differently.
+
+- **GitHub Actions** (fully supported) - Set seven repository secrets and
+  two variables in your fork, then run the Deploy workflow; every later
+  push to `main` deploys again. Both workers, the D1 database, and its
+  migrations are managed by [Alchemy](https://alchemy.run).
+- **Deploy to Cloudflare button** (beta) - Cloudflare Workers Builds
+  deploys both workers from your copy of the repository on every push,
+  with Wrangler. The first build generates the secrets.
 
 > **Sign in immediately after the first deploy.** Until someone signs
 > in, the instance is unclaimed and the first Twitch account to sign
@@ -236,20 +259,19 @@ workers, the D1 database, and its migrations are managed by
 > [Recovering an instance someone else claimed](https://dirework.mrdemonwolf.dev/docs/deployment#recovering-an-instance-someone-else-claimed).
 
 See the **[Deployment guide](https://dirework.mrdemonwolf.dev/docs/deployment)**
-for the step-by-step walkthrough (Cloudflare API token, Twitch
-redirect URLs, GitHub secrets, and the post-deploy checklist).
+for both paths step by step and the post-deploy checklist.
 On a fork, enable Actions first (GitHub turns workflows off on
 new forks), then run **Actions → Deploy → Run workflow**. To
 pick up new releases later, follow
-[Updating your instance](https://dirework.mrdemonwolf.dev/docs/deployment#updating-your-instance).
+[Update and roll back](https://dirework.mrdemonwolf.dev/docs/deployment/updating).
 
 Before relying on an instance for a stream, complete the guide's post-deploy
-checklist, monitoring, and recovery checks. Free-tier quotas are shared across
+checklist, monitoring, and recovery checks, and the production operator
+checklist in [SECURITY.md](SECURITY.md). Free-tier quotas are shared across
 your Cloudflare account; leaving OBS sources open continues to use requests.
-See [Free plan limits](https://dirework.mrdemonwolf.dev/docs/deployment#free-plan-limits).
+See [Free plan limits](https://dirework.mrdemonwolf.dev/docs/deployment/free-plan-limits).
 
 For repository documentation, start with the [documentation map](docs/README.md).
-It separates current guides and architecture decisions from dated historical reviews.
 
 ## Project Structure
 
@@ -264,18 +286,14 @@ dirework/
 │   ├── auth/          # Better Auth configuration
 │   ├── db/            # Drizzle schema + D1 client + migrations
 │   ├── env/           # Environment bindings + validation
-│   ├── infra/         # Alchemy infrastructure (workers + D1)
+│   ├── infra/         # Alchemy deploy, the Deploy button's deploy script, CI budgets
 │   ├── fonts/         # Self-hosted UI fonts shared by app and docs
 │   ├── overlay-kit/   # Shared overlay geometry + clock formatting (web + docs)
 │   ├── e2e/           # Local Worker browser tests and synthetic recovery drill
 │   └── config/        # Shared TypeScript configuration
+├── .dev.vars.example  # The two secrets the Deploy to Cloudflare button asks for
+└── wrangler.jsonc     # The API Worker, for the Deploy to Cloudflare button only
 ```
-
-## Security
-
-Report vulnerabilities privately and follow the production operator checklist in
-[SECURITY.md](SECURITY.md). Never include credentials, bearer URLs, personal data, or
-exploit details in a public issue.
 
 ## License
 
@@ -286,5 +304,8 @@ exploit details in a public issue.
 If you have any questions, suggestions, or feedback:
 
 - Discord: [Join my server](https://mrdwolf.net/discord)
+- Security issues: report them privately, as [SECURITY.md](SECURITY.md)
+  explains. Never include credentials, bearer URLs, personal data, or
+  exploit details in a public issue.
 
 Made with love by [MrDemonWolf, Inc.](https://www.mrdemonwolf.com)

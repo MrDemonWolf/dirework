@@ -25,15 +25,41 @@ jobs:
   # Production ships only what is on main. A manual dispatch can be started
   # from any branch or tag; this stops it in seconds, before verify spends half
   # an hour on it. On a push the ref is always main, so the step is skipped.
+  #
+  # A copy made with the Deploy to Cloudflare button carries this workflow too,
+  # but Workers Builds deploys it, and it has none of these secrets: without the
+  # check below every push to its main would spend half an hour on verify, then
+  # fail. `configured` is true upstream (where a missing secret must still fail
+  # loudly, in the validation step) and in any copy set up to deploy with GitHub
+  # Actions: one with a CLOUDFLARE_API_TOKEN repository (or organization) secret,
+  # or with the required BETTER_AUTH_URL repository variable. This job has no
+  # environment, so a token kept only as a `production` environment secret is
+  # invisible here; the variable still counts such a fork as configured. Both
+  # expressions yield only true/false, so the secret's value never reaches the step.
   guard:
     runs-on: ubuntu-latest
     timeout-minutes: 2
+    outputs:
+      configured: ${{ steps.configured.outputs.configured }}
     steps:
       - name: Refuse any ref but main
         if: github.ref != 'refs/heads/main'
         run: |
           echo "::error title=Deploy refused::Deploy runs only from refs/heads/main (got $GITHUB_REF). Merge to main instead."
           exit 1
+      - name: Check this repository deploys with GitHub Actions
+        id: configured
+        env:
+          IS_UPSTREAM: ${{ github.repository == 'mrdemonwolf/dirework' }}
+          HAS_DEPLOY_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+          HAS_DEPLOY_VARS: ${{ vars.BETTER_AUTH_URL != '' }}
+        run: |
+          if [ "$IS_UPSTREAM" = "true" ] || [ "$HAS_DEPLOY_TOKEN" = "true" ] || [ "$HAS_DEPLOY_VARS" = "true" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Deploy skipped::No CLOUDFLARE_API_TOKEN repository secret and no BETTER_AUTH_URL repository variable, so this copy is not deployed from GitHub Actions. Workers Builds deploys a copy made with the Deploy to Cloudflare button; to deploy with this workflow instead, set the secrets and variables the deployment guide lists under Deploy with GitHub Actions."
+          fi
 
   # The same reusable pipeline the PR gate runs, build included — a deploy must
   # never ship code that could not be built. The dependency audit only WARNS
@@ -42,6 +68,7 @@ jobs:
   # hotfix dispatch set skip_e2e (on a push the input is null, so it runs).
   verify:
     needs: guard
+    if: needs.guard.outputs.configured == 'true'
     uses: ./.github/workflows/verify.yml
     with:
       run-build: true
@@ -49,7 +76,8 @@ jobs:
       audit-blocking: false
 
   deploy:
-    needs: verify
+    needs: [guard, verify]
+    if: needs.guard.outputs.configured == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: production

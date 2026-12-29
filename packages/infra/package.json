@@ -7,7 +7,7 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "dev": "tsx alchemy.run.ts --dev",
-    "deploy": "tsx alchemy.run.ts",
+    "deploy": "tsx deploy.ts",
     "destroy": "tsx alchemy.run.ts --destroy"
   },
   "dependencies": {

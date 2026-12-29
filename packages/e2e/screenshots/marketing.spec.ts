@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
+import { DEFAULT_TASK_MESSAGES } from "@dirework/api/config-defaults";
 import { expect, type Page, type Route, test, type WebSocketRoute } from "@playwright/test";
 import { BETTER_AUTH_SECRET, DEV_LOGIN_SECRET, PROXY_SECRET } from "../src/env";
 import { clearBotLease, signIn, waitForHydration } from "../tests/helpers";
@@ -105,7 +106,15 @@ test("capture synthetic Wolf example screens without a real Twitch connection", 
     }),
   );
   await page.route(/\/trpc\/bot\.ingest\b/, (route) =>
-    fulfill(route, { replies: ["MoonWolf, your task is on the list."], muted: false }),
+    // The real default reply, so the screenshot shows what a fresh instance says.
+    fulfill(route, {
+      replies: [
+        DEFAULT_TASK_MESSAGES.taskAdded
+          .replace("{task}", "Finish the pack newsletter")
+          .replace("{user}", "MoonWolf"),
+      ],
+      muted: false,
+    }),
   );
   await page.routeWebSocket(/irc-ws\.chat\.twitch\.tv/, (ws) => {
     socket = ws;

@@ -1,0 +1,148 @@
+---
+title: Free plan limits
+description: DireWork runs on Cloudflare's free plan, within quotas that every Worker and database on your account shares. This page shows what each part of DireWork costs and how to keep an eye on it.
+---
+
+DireWork needs no paid Cloudflare service, and free-plan support is a project commitment. The
+free plan's quotas are per account, though, so other apps on the same account use them too.
+You only need this page if you stream long hours, run other apps on the account, or want to
+check the numbers.
+
+## Worker requests
+
+Workers' free plan allows 100,000 requests a day, shared by every Worker on your Cloudflare
+account and reset at 00:00 UTC. Rough hourly usage:
+
+| Source                                    | Polling                                                    | Requests/hour |
+| ----------------------------------------- | ---------------------------------------------------------- | ------------- |
+| Timer + task overlays (open in OBS)       | every 5s each, even in the background                      | ~1.4k         |
+| Dashboard tab (visible, in use)           | timer 2s + tasks 3s, each counted twice                    | ~6k           |
+| Dashboard tab (visible, untouched 2+ min) | timer + tasks every 15s, each counted twice                | ~1k           |
+| Dashboard live preview (switched on)      | one overlay every 5s, paused while hidden                  | ~720          |
+| Dashboard bot status (while a bot runs)   | one check every 5 min, counted twice                       | ~24           |
+| The bot page (widget or dock)             | chat check-in every 2 min, chat token check every hour     | 31 + commands |
+| A second bot page (standing by)           | chat check-in every 2 min                                  | 30            |
+| A bot page with no bot account connected  | checks for a bot account every minute                      | 60            |
+
+Dashboard requests count twice because the web app passes them on to the API, and both
+Workers are billed. Dashboard polling slows to every 15 seconds once nobody has clicked,
+typed, scrolled or moved the pointer over it for two minutes, and stops entirely while its tab
+is hidden or minimized, live preview included. The overlays open in OBS keep polling. Each chat
+command the bot relays is one more request.
+
+Only one bot page joins chat at a time. A second open copy stands by: it doesn't connect to
+chat or relay commands, and takes over only when the first one closes. It still checks in
+every 2 minutes, so close copies you don't need.
+
+So a six-hour stream with the overlays and the bot page running uses about 9k requests, plus
+one per chat command. With the dashboard left open but untouched it's about 15k. Actively
+using the dashboard the whole time costs about 45k, and a 12-hour day of constant dashboard
+use (about 90k) comes close to the daily cap. Once the cap is hit, the overlays can't fetch
+updates and chat commands stop until the reset. Close unused OBS sources and dashboard tabs to
+use less.
+
+Workers Paid is optional if your account outgrows the free quotas; it does not remove every
+platform limit. Check [Cloudflare's current pricing](https://developers.cloudflare.com/workers/platform/pricing/)
+before upgrading. The free-plan setup stays supported either way.
+
+## D1 rows read
+
+D1's free plan allows **5 million rows read per day**, and every task-list poll (task
+overlay and dashboard) reads rows. DireWork keeps that bounded:
+
+- **Done tasks are purged 24 hours after they're completed.** The purge runs lazily, when a
+  task is added or marked done or the timer is started or reset, never on a poll, and it is an
+  index range delete, so it costs only the rows it removes.
+- **A poll never scans the task table.** It reads the open (pending, started and active) tasks
+  and at most the **50 most recently completed** done tasks through an index, plus an index
+  count of done tasks so the overlay's `done/total` counter stays right past 50. With the
+  overlay's **Show done** option off, done task details are left out, but counting still reads
+  the retained done rows and uses the D1 quota.
+
+Roughly, a poll reads `open tasks + min(done tasks, 50) + done tasks` rows. A six-hour
+stream polled by the task overlay (every 5 s) *and* a dashboard (every 3 s), about 11,500
+polls, with 20 open tasks and 100 done stays near 2M rows; the 24-hour purge keeps yesterday's tasks from adding to
+tomorrow's. For very busy co-working streams, `!clear done` between streams (or **Clear
+done** on the Dashboard) resets the count to zero immediately.
+
+The 50-row display limit does **not** cap counting costs. For example, if 1,000 done
+tasks remain throughout an eight-hour stream, the task overlay's 5,760 polls alone
+read roughly 5.76 million rows just for counts, before open tasks or dashboard polls.
+Check D1 **Metrics → Row Metrics** after a representative stream, and shorten the retained
+list with **Clear done** when needed. These are workload estimates, not measured
+production usage; [Cloudflare counts scanned rows toward the quota](https://developers.cloudflare.com/d1/platform/pricing/).
+
+## D1 rows written
+
+D1's free plan also allows **100,000 rows written per day**. DireWork writes only when
+something changes:
+
+- **The running bot page renews its chat lease every 2 minutes**: one write, at most 720 a day
+  for a page left open around the clock. A page standing by writes nothing.
+- **Each chat command that runs records its Twitch message id once**, so a second bot page
+  can never run it twice; those records are pruned after 5 minutes. The command's own change (a
+  task, the timer) is written as well.
+- **Overlay and dashboard polls write only when a timer phase has ended** and the timer moves
+  on to the next one.
+
+D1 counts each index a write updates as another row written, so one change can cost a few
+rows. Even so, an eight-hour stream with a few hundred chat commands stays in the low
+thousands, far below the limit. That is an estimate; **Metrics → Row Metrics** shows the real
+count.
+
+## Workers Builds minutes
+
+The [Deploy to Cloudflare button](/docs/deployment/one-click) path builds in Cloudflare's
+Workers Builds. The free plan includes 3,000 build minutes a month, one build at a time, and
+at most 20 minutes per build. Every push to your copy's `main` is one build, and a build of any
+other branch spends minutes too, which is one reason to turn preview builds off.
+
+The GitHub Actions path doesn't use Workers Builds: it runs on GitHub's runners, which are free
+for public repositories.
+
+## Worker size and startup
+
+[Cloudflare limits each Worker](https://developers.cloudflare.com/workers/platform/limits/)
+to 64 MiB uncompressed on every plan (the `Total Upload` size Wrangler prints), and gives
+its global scope, the code outside its handlers, 1 second of CPU to start. Cloudflare
+refuses an upload past either limit, after the deploy has already applied the D1
+migrations. The compressed size is no longer a limit: Cloudflare
+[dropped its 3 MB Free / 10 MB Paid check](https://developers.cloudflare.com/changelog/post/2026-09-04-increased-worker-size-limit/)
+on September 4, 2026.
+
+DireWork's Verify workflow checks both Workers right after the build:
+
+- **Size** (`packages/infra/bundle-budget.ts`): fails past 64 MiB uncompressed, and past
+  1600 KiB gzip. That second number is DireWork's own budget, not a Cloudflare limit: it
+  keeps the bundles, and with them the startup cost, from growing unnoticed.
+- **Startup** (`packages/infra/startup-check.ts`): profiles each Worker's startup locally
+  with `wrangler check startup`, adds the time to the run's summary, and fails above
+  500 ms, half the limit, so a slow CI runner can't fail it by chance.
+
+## Monitoring
+
+Every deploy, on either path, ends with a [smoke check](/docs/deployment/github-actions#smoke-check).
+For monitoring between deploys, choose one of these:
+
+- **An external uptime monitor.** Point a free one (UptimeRobot, Better Stack, and so on) at
+  `https://dirework-api.<your-subdomain>.workers.dev/ready`. It returns `503` when D1 is
+  unreachable; `/health` only tells you the Worker is running. Check every 5 minutes or
+  slower, as every check counts toward the daily request limit.
+- **The Uptime workflow**, if you have no external monitor. In your repository on GitHub, add
+  two variables under **Settings → Secrets and variables → Actions → Variables**:
+  `UPTIME_API_URL` = `https://dirework-api.<your-subdomain>.workers.dev` and
+  `UPTIME_WEB_URL` = `https://dirework.<your-subdomain>.workers.dev`. The **Uptime** workflow
+  (`.github/workflows/uptime.yml`) then requests `/ready` and `/api/version` every 30 minutes:
+  96 Worker requests a day, or up to 288 while both are down and every probe retries. It keeps
+  one issue labelled `uptime`: it opens the issue when either stops answering, adds a comment
+  while the outage lasts, and comments "Recovered" and closes it once both answer again. Each
+  failed probe is also a failed workflow run, so it shows up with your other Actions failures.
+  Leave the variables unset and the workflow does nothing. GitHub runs schedules only on the
+  default branch, may start one a few minutes late, and pauses them after 60 days without
+  activity in the repository.
+
+Also review usage: check account-wide Workers requests and D1 usage in the Cloudflare
+dashboard before long streams and after a representative session. Notification types depend
+on your plan: turn on a relevant usage alert if your account offers one, but don't rely on a
+paid alerting feature for the free-plan setup. See
+[Cloudflare's available notifications](https://developers.cloudflare.com/notifications/notification-available/).

@@ -504,9 +504,10 @@ html { scroll-behavior: smooth; }
 #nd-sidebar a[data-active="true"] { font-weight: 600; }
 #nd-sidebar a { margin-block: 5px; }
 
-/* Refined Fumadocs Card — flat panel that lifts on hover. */
+/* Refined Fumadocs Card — flat panel that lifts on hover. Fumadocs also marks each heading's
+   permalink data-card="" (so prose link styles skip it); a heading's own link is not a card. */
 .fd-card,
-a[data-card]:not(.peer),
+a[data-card]:not(.peer):not(:is(h1, h2, h3, h4, h5, h6) > a),
 div[data-card] {
   border: 1px solid var(--hairline) !important;
   border-radius: 1rem !important;
@@ -514,7 +515,7 @@ div[data-card] {
   transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease !important;
 }
 .fd-card:hover,
-a[data-card]:not(.peer):hover,
+a[data-card]:not(.peer):not(:is(h1, h2, h3, h4, h5, h6) > a):hover,
 div[data-card]:hover {
   transform: translateY(-2px);
   border-color: color-mix(in srgb, var(--brand-500) 45%, var(--hairline)) !important;
@@ -624,7 +625,7 @@ div[data-orientation="vertical"][data-state] > h3 > button > svg { color: var(--
   .dw-card,
   .dw-code,
   .fd-card,
-  a[data-card]:not(.peer),
+  a[data-card]:not(.peer):not(:is(h1, h2, h3, h4, h5, h6) > a),
   div[data-card] {
     corner-shape: squircle;
   }

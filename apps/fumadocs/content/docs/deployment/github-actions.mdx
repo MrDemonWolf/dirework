@@ -1,0 +1,235 @@
+---
+title: Deploy with GitHub Actions
+description: Fork DireWork, give GitHub Actions a Cloudflare token and your secrets, and its Deploy workflow tests, builds and deploys both Workers with Alchemy on every push to main. This is the fully supported path.
+---
+
+import { Step, Steps } from "fumadocs-ui/components/steps";
+
+This is the fully supported way to deploy DireWork, and the way DireWork's own instance
+deploys. You configure your accounts once; after that, every push to your fork's `main` runs
+the full test suite and, only if it passes, deploys both Workers, the D1 database and its
+migrations with [Alchemy](https://alchemy.run). You don't need a server or a local
+development setup.
+
+## Before you start
+
+- A [fork of DireWork](https://github.com/mrdemonwolf/dirework/fork) on GitHub.
+- A [Cloudflare account](https://dash.cloudflare.com/sign-up); the free plan is fine.
+- Your workers.dev subdomain ([where to find it](/docs/deployment#quick-start)). Your web
+  origin is then `https://dirework.<your-subdomain>.workers.dev`.
+- A Twitch app's Client ID and Client Secret ([Twitch app](/docs/twitch-oauth)).
+
+## Deploy
+
+<Steps>
+<Step>
+
+### Step 1 — Create a Cloudflare API token
+
+1. Cloudflare dashboard → **My Profile → API Tokens → Create Token**.
+2. Use the **Edit Cloudflare Workers** template, and add **D1 → Edit** permissions.
+3. Under **Account Resources**, choose **Include → your account**. The deploy uses the
+   first account the token can see, so a token scoped to one account always deploys there.
+4. Copy the token: this is `CLOUDFLARE_API_TOKEN`.
+
+</Step>
+<Step>
+
+### Step 2 — Tell Twitch about your domain
+
+In the [Twitch Developer Console](https://dev.twitch.tv/console/apps), open your
+**Confidential** application (or create one: [Twitch app](/docs/twitch-oauth)) and add these
+two redirect URLs, with your own subdomain:
+
+```text
+https://dirework.<your-subdomain>.workers.dev/api/auth/callback/twitch
+https://dirework.<your-subdomain>.workers.dev/api/bot/callback/twitch
+```
+
+</Step>
+<Step>
+
+### Step 3 — Set your GitHub secrets
+
+Add each secret below to your fork as a repository secret: **Settings → Secrets and variables
+→ Actions → New repository secret**.
+
+| Secret | Value |
+| --- | --- |
+| `CLOUDFLARE_API_TOKEN` | the token from Step 1 |
+| `ALCHEMY_PASSWORD` | a random string of at least 32 characters (`openssl rand -base64 32`); encrypts Alchemy's deploy state |
+| `ALCHEMY_STATE_TOKEN` | at least 32 characters; authenticates the `alchemy-state` Worker. Reuse its existing token if your account already has that Worker, otherwise generate a new one ([details](#the-alchemy-state-worker)) |
+| `BETTER_AUTH_SECRET` | another random string (`openssl rand -base64 32`, at least 32 characters) |
+| `PROXY_SECRET` | another random string (`openssl rand -base64 32`, at least 32 characters); lets the API's rate limiter tell browsers apart behind the web app's proxy |
+| `TWITCH_CLIENT_ID` | from the Twitch console |
+| `TWITCH_CLIENT_SECRET` | from the Twitch console |
+
+The deploy job runs in a GitHub environment named `production`, so you can keep the other six
+secrets there instead: **Settings → Environments → `production` → Add environment secret**.
+Only the deploy job can read environment secrets, and any protection rules you add to the
+environment (required reviewers, deploying only from `main`) apply to every deploy. An
+environment secret wins over a repository secret with the same name.
+
+<Callout type="warn">
+  **Generate fresh secrets for production; never reuse the ones from your computer.** Generate
+  each of the four random values separately with your password manager, or run
+  `openssl rand -base64 32` four times. Save `ALCHEMY_PASSWORD` and `ALCHEMY_STATE_TOKEN`
+  somewhere safe: every later deploy needs the same values.
+</Callout>
+
+#### Repository variables
+
+Switch to the **Variables** tab on the same page → **New repository variable**:
+
+| Variable | Value |
+| --- | --- |
+| `BETTER_AUTH_URL` | `https://dirework.<your-subdomain>.workers.dev` (your web origin) |
+| `CORS_ORIGIN` | `https://dirework.<your-subdomain>.workers.dev` (the same web origin) |
+
+`DOCS_URL`, `PRIVACY_POLICY_URL` and `TERMS_OF_SERVICE_URL` are optional variables; leave them
+unset to use the defaults ([what they do](/docs/environment-variables)). There is deliberately
+no `NEXT_PUBLIC_SERVER_URL` variable: the deploy finds the API's address itself, so a value set
+here would be ignored.
+
+The deploy workflow reads the secrets and variables itself; you never edit the workflow file.
+Before it touches Cloudflare, it checks that every required value is set, secrets are long
+enough, both origins are the same `https` address, optional URLs use `https`, and the
+development sign-in is off. A bad value fails the run before anything deploys.
+
+</Step>
+<Step>
+
+### Step 4 — Run the first deploy
+
+GitHub turns workflows off on new forks. Open your fork's **Actions** tab and click **I
+understand my workflows, go ahead and enable them**. A new fork has nothing new to push, so
+start the first deploy by hand: **Actions → Deploy → Run workflow**.
+
+If the run ends at once with a "Deploy skipped" notice, the workflow found neither a
+`CLOUDFLARE_API_TOKEN` repository secret nor a `BETTER_AUTH_URL` repository variable. Add the
+variables (Step 3) and run the workflow again.
+
+The run takes about half an hour. It first runs the same checks as a pull request: dependency
+audit, design-token drift, lint, type checks, tests with coverage thresholds, a local database
+recovery drill, the production build, Worker size, startup and client JavaScript budgets, a
+dry run of the Deploy to Cloudflare button's deploy script, a Worker smoke test and the browser
+tests. Only then does Alchemy deploy, and a
+[smoke check](#smoke-check) confirms the live Workers answer.
+
+The moment the run turns green, open `https://dirework.<your-subdomain>.workers.dev`, click
+**Claim with Twitch** and sign in with your streamer account
+([why immediately](/docs/deployment#claim-your-instance-immediately)). Keep the run open while
+it works so you don't miss that moment.
+
+</Step>
+</Steps>
+
+Next: connect your bot account and add the overlays ([Your first stream](/docs/first-stream)),
+then work through [After you're live](/docs/deployment#after-youre-live).
+
+## What runs on later pushes
+
+Every push to `main` runs the Deploy workflow, checks first. You can also start one by hand
+from **Actions → Deploy → Run workflow**. On a deploy the dependency audit only warns (a yellow
+annotation on the run), so a freshly published advisory never blocks a revert or a hotfix;
+pull requests still fail on high-severity advisories, so fix them there. CodeQL also runs
+extended static security analysis on pushes and pull requests to `dev` and `main` (not on a
+private repository); the weekly scheduled scan runs only on DireWork's own repository.
+
+The docs site workflow (**Build and deploy docs to GitHub Pages**) only runs on DireWork's own
+repository. Forks don't need it: your instance's `!dwhelp` reply links to `DOCS_URL`, which
+defaults to the public docs.
+
+## Smoke check
+
+Each deploy ends with a smoke check. The run fails unless:
+
+- the API's `/ready` answers with `limits: "ok"`: it pings D1 and confirms all four rate-limit
+  bindings attached;
+- the web app's `/api/version` reports the commit that was just deployed;
+- the home page renders: the landing page once the instance is claimed, or a redirect to the
+  setup page before that;
+- the dashboard's `/rpc` proxy refuses an anonymous request: a `401` from the API, or a
+  Cloudflare Access login redirect (see below).
+
+`limits` reads `missing:RL_AUTH,…` when a binding did not attach. The Worker stays ready
+anyway, because the rate limiter fails open rather than taking the app down, but the smoke
+check doesn't pass it. So if a fork's first deploy fails here, look for the four `RateLimit`
+resources in the Alchemy step's output. The [button path](/docs/deployment/one-click) ends
+with the same check.
+
+<Callout title="Cloudflare Access">
+  You can put [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/)
+  in front of `/dashboard`, `/setup` and `/rpc/*` as an extra layer on top of DireWork's own
+  owner check; it never replaces it. The smoke check accepts Access's login redirect (a `302`
+  or `303` to `https://<team>.cloudflareaccess.com/cdn-cgi/access/login/…`) from
+  `/rpc/user.me`, and from `/setup` when an unclaimed instance's home page sends visitors
+  there, so a fresh deploy passes before you claim it; its output says which case passed.
+  When the Access session runs out on an open dashboard, the dashboard stops refreshing and
+  shows "Your sign-in expired" with a Reload button, which takes you through the Access login
+  again. Keep `/`, `/api/*`, `/bot/*` and `/overlay/*` outside the Access application: the
+  Twitch sign-in callbacks, the OBS overlays and the bot page must reach them without an
+  Access login.
+</Callout>
+
+## The alchemy-state Worker
+
+GitHub's runners are thrown away after every run, so Alchemy can't keep its record of your
+resources in files there. In GitHub Actions it keeps that record in a Worker named
+`alchemy-state` on your Cloudflare account, backed by a SQLite Durable Object, which the free
+plan includes. The name is fixed, so every Alchemy app on the account that deploys from CI
+shares that one Worker, each under its own namespace, and all of them must use the same
+`ALCHEMY_STATE_TOKEN`.
+
+- **Your account has no `alchemy-state` Worker yet:** generate a new token. The first deploy
+  creates the Worker with it.
+- **It already has one** (another Alchemy app deploys to the same account): use that app's
+  `ALCHEMY_STATE_TOKEN`. Any other token fails the deploy with
+  `[CloudflareStateStore] The token is invalid`.
+
+<Callout type="error">
+  **Don't use `force_state_token` to get past that error when another app shares the Worker.**
+  A manual **Run workflow** with `force_state_token` checked overwrites the Worker's token
+  with yours, and every other app that uses it then fails the same way. Use it only when the
+  Worker is yours alone and its token is lost, for one run.
+</Callout>
+
+## Deploying from your own machine (optional)
+
+Prefer the command line? `packages/infra/.env`, `apps/web/.env` and `apps/server/.env` hold
+your **local development** values (`http://localhost` URLs), which a production deploy
+rejects. Export the production values in your shell instead: they take precedence over
+anything in the `.env` files. Any variable you don't export is still read from those three
+files, so also override the dev-only ones:
+
+```bash
+export CLOUDFLARE_API_TOKEN="..."
+export ALCHEMY_PASSWORD="..."
+export BETTER_AUTH_SECRET="..."
+export PROXY_SECRET="..."
+export TWITCH_CLIENT_ID="..."
+export TWITCH_CLIENT_SECRET="..."
+export BETTER_AUTH_URL="https://dirework.<your-subdomain>.workers.dev"
+export CORS_ORIGIN="https://dirework.<your-subdomain>.workers.dev"
+export DEV_LOGIN=false NEXT_PUBLIC_DEV_LOGIN=false
+bun install
+bun run deploy
+```
+
+A local deploy keeps Alchemy's state in files under `packages/infra/.alchemy/`, separate
+from the state the GitHub Actions deploy keeps, so pick one way to deploy an instance and
+stick with it. The deploy refuses to run with `DEV_LOGIN` or `NEXT_PUBLIC_DEV_LOGIN`
+enabled, so export both as `false` (or comment them out of the `.env` files). Optional
+URLs such as `DOCS_URL`, `PRIVACY_POLICY_URL` and `TERMS_OF_SERVICE_URL` must use `https`
+in production: if a `.env` file sets one to an `http` or `localhost` value, export the
+production URL or remove that line before you run `bun run deploy` or `bun run destroy`.
+
+To tear everything down again, run `bun run destroy` with the same values exported.
+
+<Callout type="warn">
+  **A local `bun run destroy` only sees what a local deploy created.** An instance deployed by
+  GitHub Actions keeps its state in the `alchemy-state` Worker, so to destroy it from your
+  machine, run it with `CI=true` and the same `ALCHEMY_STATE_TOKEN` as the workflow (plus the
+  values above in `packages/infra/.env`): `CI=true ALCHEMY_STATE_TOKEN=… bun run destroy`.
+  Deploy and destroy always use the `runner` stage unless you set `ALCHEMY_STAGE`.
+</Callout>

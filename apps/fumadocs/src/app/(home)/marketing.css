@@ -91,6 +91,8 @@
 .marketing-faqs details p { padding-bottom: 25px; font-size: 16px; line-height: 1.7; color: var(--txt-2); }
 .marketing-finale { padding-block: 90px; border-top: 1px solid var(--hairline); background: radial-gradient(ellipse at 10% 100%, var(--brand-50), transparent 65%), var(--bg-surface); }
 .marketing-finale h2 { font-size: clamp(32px, 4vw, 52px); }
+.marketing-one-click { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; margin-top: 28px; }
+.marketing-one-click p { max-width: 52ch; font-size: 14px; line-height: 1.6; color: var(--txt-2); }
 @media (max-width: 1000px) {
   .marketing-hero-grid { gap: 30px; }
   .marketing-overlay-grid, .marketing-chat-grid, .marketing-faq-grid { gap: 40px; }

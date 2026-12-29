@@ -124,7 +124,7 @@ async function generateSigningKey(): Promise<CryptoKeyPair> {
 const twitchKey = generateSigningKey();
 
 /**
- * A Twitch-shaped id_token signed RS256. better-auth (1.7.11+) verifies it
+ * A Twitch-shaped id_token signed RS256. createAuth verifies it
  * against Twitch's JWKS (issuer, audience = our client id, exp/iat), so the
  * test signs a real one instead of a bare `alg: none` token.
  */
@@ -153,7 +153,11 @@ async function signedIdToken(claims: Record<string, unknown>, key: CryptoKeyPair
  * key Twitch's JWKS does NOT publish, to model a forged token. Returns the
  * callback response (a redirect).
  */
-async function twitchSignIn(sub: string, signWith?: CryptoKeyPair) {
+async function twitchSignIn(
+  sub: string,
+  signWith?: CryptoKeyPair,
+  claims: Record<string, unknown> = {},
+) {
   const start = await post("/sign-in/social", {
     provider: "twitch",
     callbackURL: "/dashboard",
@@ -168,7 +172,11 @@ async function twitchSignIn(sub: string, signWith?: CryptoKeyPair) {
     .join("; ");
 
   const key = await twitchKey;
-  const idToken = await signedIdToken({ sub, preferred_username: `user${sub}` }, signWith ?? key);
+  // The email is one Twitch should never send; sign-in must drop it anyway.
+  const idToken = await signedIdToken(
+    { sub, preferred_username: `user${sub}`, email: "real@example.test", ...claims },
+    signWith ?? key,
+  );
   const publicJwk = await crypto.subtle.exportKey("jwk", key.publicKey);
 
   const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
@@ -208,6 +216,17 @@ describe("createAuth: Twitch OAuth callback", () => {
     expect(await db.select().from(schema.session)).toHaveLength(0);
   });
 
+  it.each([
+    ["issued for another app", { aud: "another-client" }],
+    ["from another issuer", { iss: "https://issuer.example.test" }],
+    ["that expired", { exp: 1 }],
+    ["that names no user", { sub: "" }],
+  ])("refuses an id_token %s", async (_name, claims) => {
+    const res = await twitchSignIn("111", undefined, claims);
+    expect(res.headers.get("location")).toBe("/?error=unable_to_get_user_info");
+    expect(await db.select().from(schema.user)).toHaveLength(0);
+  });
+
   it("claims the instance on the first sign-in without storing tokens, IP or user agent", async () => {
     const res = await twitchSignIn("111");
 
@@ -225,7 +244,9 @@ describe("createAuth: Twitch OAuth callback", () => {
     expect(users[0]).toMatchObject({
       isOwner: true,
       twitchId: "111",
+      name: "user111",
       email: twitchPlaceholderEmail("111"),
+      emailVerified: false,
     });
     const accounts = await db.select().from(schema.account);
     expect(accounts).toHaveLength(1);
@@ -298,42 +319,18 @@ describe("createAuth: Twitch provider", () => {
   it("requests only the openid scope (no user:read:email)", async () => {
     const res = await post("/sign-in/social", { provider: "twitch", disableRedirect: true });
     const { url } = (await res.json()) as { url: string };
-    // Without user:read:email Twitch withholds the email claim that better-auth
-    // lists in every authorize URL, so the privacy policy's wording holds.
     expect(new URL(url).searchParams.get("scope")).toBe("openid");
   });
 
-  it("asks only for the id_token claims it maps (plus better-auth's forced email pair)", async () => {
-    const res = await post("/sign-in/social", { provider: "twitch", disableRedirect: true });
+  it("never asks for the email claims, which Twitch refuses with only the openid scope (#331)", async () => {
+    const res = await post("/sign-in/social", {
+      provider: "twitch",
+      disableRedirect: true,
+      additionalParams: { claims: JSON.stringify({ id_token: { email: null } }) },
+    });
     const { url } = (await res.json()) as { url: string };
-    const claims = JSON.parse(new URL(url).searchParams.get("claims") ?? "{}") as {
-      id_token?: Record<string, null>;
-    };
-    // better-auth (1.6, still in 1.7) always merges email/email_verified in (the privacy policy
-    // says so). If this ever drops them, update the policy and the comment in
-    // createAuth — the configured claims would then be the whole request.
-    expect(Object.keys(claims.id_token ?? {}).sort()).toEqual(
-      ["email", "email_verified", "picture", "preferred_username"].sort(),
-    );
-    expect(createAuth().options.socialProviders.twitch.claims).toEqual([
-      "preferred_username",
-      "picture",
-    ]);
-  });
-
-  it("maps the profile to a placeholder email, not a real one", async () => {
-    const twitch = createAuth().options.socialProviders.twitch;
-    const mapped = await twitch.mapProfileToUser?.({
-      sub: "42",
-      preferred_username: "Streamer",
-      email: "real@example.test",
-    } as never);
-
-    expect(mapped).toMatchObject({
-      email: twitchPlaceholderEmail("42"),
-      emailVerified: false,
-      twitchId: "42",
-      displayName: "Streamer",
+    expect(JSON.parse(new URL(url).searchParams.get("claims") ?? "{}")).toEqual({
+      id_token: { preferred_username: null, picture: null },
     });
   });
 });

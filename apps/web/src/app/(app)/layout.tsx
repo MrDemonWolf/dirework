@@ -1,5 +1,5 @@
 // Shell for the signed-in app and public landing pages: skip link, header, the shared
-// footer (AGENTS.md "Footer Convention") and the toast host. Overlays and the bot console
+// footer (docs/agents/frontend.md "Footer Convention") and the toast host. Overlays and the bot console
 // live in other route groups and don't get this chrome.
 
 import type { Metadata } from "next";

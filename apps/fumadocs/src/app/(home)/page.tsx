@@ -25,6 +25,7 @@ import {
   taskStatusLabel,
 } from "@dirework/overlay-kit";
 import dashboardScreenshot from "@/assets/screenshots/dashboard.webp";
+import { DeployToCloudflare } from "@/components/deploy-to-cloudflare";
 import { GithubIcon } from "@/components/icons/github-icon";
 import { ChatCommandWidget } from "./_widgets/ChatCommandWidget";
 import { OverlayThemePreview } from "./_widgets/OverlayThemePreview";
@@ -169,7 +170,10 @@ const questions = [
   },
 ];
 
-/** Landing page: hero, features, overlay theme preview, chat commands, setup steps, FAQ. */
+/**
+ * Landing page: hero, features, overlay theme preview, chat commands, setup steps, FAQ, and a
+ * closing call to action with the guide and the one-click Deploy to Cloudflare button.
+ */
 export default function HomePage() {
   return (
     // `nd-page` is the root layout's skip-link target; Fumadocs' DocsPage sets the same id
@@ -187,7 +191,7 @@ export default function HomePage() {
               <h1 id="hero-title">{BRAND.tagline}.</h1>
               <p>{BRAND.description}</p>
               <div className="marketing-actions">
-                <Link href="/docs/deployment#quick-start" className="dw-btn dw-btn-primary">
+                <Link href="/docs/deployment" className="dw-btn dw-btn-primary">
                   <Cloud size={18} aria-hidden /> Deploy on Cloudflare{" "}
                   <ArrowRight size={17} aria-hidden />
                 </Link>
@@ -352,8 +356,8 @@ export default function HomePage() {
               {
                 title: "Claim your room",
                 body: "Sign in with Twitch to claim your instance. Connect your bot account and keep its private browser page open while streaming.",
-                href: "/docs/twitch-oauth",
-                link: "Twitch setup",
+                href: "/docs/first-stream",
+                link: "Your first stream",
               },
               {
                 title: "Bring it into OBS",
@@ -419,7 +423,7 @@ export default function HomePage() {
         <div className="marketing-wrap">
           <h2 id="finale-title">Start your next focus session.</h2>
           <div className="marketing-actions">
-            <Link href="/docs/deployment#quick-start" className="dw-btn dw-btn-primary">
+            <Link href="/docs/deployment" className="dw-btn dw-btn-primary">
               <Cloud size={18} aria-hidden /> Deploy on Cloudflare{" "}
               <ArrowRight size={17} aria-hidden />
             </Link>
@@ -432,6 +436,18 @@ export default function HomePage() {
             >
               <GithubIcon size={17} /> Explore the source
             </a>
+          </div>
+          {/* The one-click path sits under the guide, not beside it: it is in beta and needs
+              a Twitch app first, which the guide's first page explains. */}
+          <div className="marketing-one-click">
+            <DeployToCloudflare />
+            <p>
+              One-click deploy, in beta: Cloudflare copies DireWork to your GitHub and deploys it.
+              Have your Twitch app's client ID and secret ready.{" "}
+              <Link href="/docs/deployment/one-click" className="marketing-inline-link">
+                Read the one-click guide
+              </Link>
+            </p>
           </div>
         </div>
       </section>

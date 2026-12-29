@@ -55,7 +55,7 @@ describe("link and focus recipes", () => {
 
   it("prose links are link-blue text, always underlined, with the focus ring", () => {
     const classes = linkVariants?.({ variant: "prose" }).split(" ") ?? [];
-    // text-link is the AAA text blue; text-primary is the fill and fails as text (AGENTS.md).
+    // text-link is the AAA text blue; text-primary is the fill and fails as text (docs/agents/frontend.md).
     for (const cls of ["text-link", "underline", "font-medium", ...(focusRing?.split(" ") ?? [])])
       expect(classes).toContain(cls);
     expect(classes).not.toContain("text-primary");

@@ -6,7 +6,9 @@ import { describe, expect, it } from "vitest";
 import {
   STARTUP_FAIL_MS,
   STARTUP_LIMIT_MS,
+  API_STARTUP_CONFIG,
   apiDryRunArgs,
+  apiStartupArgs,
   parseStartupCpuMs,
   startupFailures,
   startupSummary,
@@ -82,5 +84,17 @@ describe("apiDryRunArgs", () => {
     expect(["wrangler", ...apiDryRunArgs("api.bundle")].join(" ")).toBe(
       server.scripts.build.replace("--outdir dist", "--outfile api.bundle"),
     );
+  });
+
+  it("profiles the api with its own empty config, never the repo-root wrangler.jsonc", () => {
+    // wrangler would find the root config from apps/server/src upward, and its D1 binding
+    // (no id upstream) is one `wrangler check startup` can't reproduce locally.
+    const root = readFileSync(resolve(import.meta.dirname, "../../../wrangler.jsonc"), "utf8");
+    expect(root).toContain('"d1_databases"');
+
+    const args = apiStartupArgs("api.bundle", "/tmp/api.wrangler.json");
+    expect(args.slice(0, -2)).toEqual(apiDryRunArgs("api.bundle"));
+    expect(args.slice(-2)).toEqual(["-c", "/tmp/api.wrangler.json"]);
+    expect(API_STARTUP_CONFIG).toEqual({});
   });
 });

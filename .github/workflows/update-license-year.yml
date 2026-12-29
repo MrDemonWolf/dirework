@@ -11,6 +11,9 @@ permissions:
 
 jobs:
   update-year:
+    # The LICENSE names MrDemonWolf, Inc.; a fork or a Deploy to Cloudflare copy has
+    # no reason to open this pull request every January.
+    if: github.repository == 'mrdemonwolf/dirework'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # main is protected (PRs only), so the bump lands as a pull request rather

@@ -30,13 +30,21 @@ describe("workflow supply-chain controls", () => {
   });
 
   it("does not expose deploy secrets until after the frozen install", () => {
-    const deploy = readWorkflow("deploy.yml");
+    const workflow = readWorkflow("deploy.yml");
+    const deploy = workflow.slice(workflow.indexOf("\n  deploy:"));
     const installPosition = deploy.indexOf("bun install --frozen-lockfile");
     const firstSecretPosition = deploy.indexOf("${{ secrets.");
 
     expect(installPosition).toBeGreaterThan(-1);
     expect(firstSecretPosition).toBeGreaterThan(installPosition);
     expect(deploy.slice(0, installPosition)).not.toContain("${{ secrets.");
+    // Before the deploy job, only the guard asks whether a secret is set: an expression
+    // that yields true/false, never the value, in a job that installs nothing.
+    const beforeDeploy = workflow.slice(0, workflow.indexOf("\n  deploy:"));
+    expect([...beforeDeploy.matchAll(/\$\{\{ secrets\.[^}]*\}\}/g)].map(([ref]) => ref)).toEqual([
+      `\${{ secrets.CLOUDFLARE_API_TOKEN != '' }}`,
+    ]);
+    expect(beforeDeploy).not.toContain("bun install");
   });
 
   it.each(["verify.yml", "ci.yml", "deploy.yml", "codeql.yml", "release.yml"])(
@@ -68,9 +76,31 @@ describe("workflow supply-chain controls", () => {
     const rootPackage = JSON.parse(readFileSync(`${repoRoot}/package.json`, "utf8")) as {
       scripts?: Record<string, string>;
     };
+    const infraPackage = JSON.parse(
+      readFileSync(`${repoRoot}/packages/infra/package.json`, "utf8"),
+    ) as { scripts?: Record<string, string> };
 
     for (const script of ["deploy", "destroy"]) {
       expect(rootPackage.scripts?.[script]).toBe(`bun run --cwd packages/infra ${script}`);
+    }
+    // deploy goes through the router (Alchemy unless Workers Builds), under Node via tsx;
+    // dev and destroy are Alchemy only. deploy.yml calls alchemy.run.ts itself.
+    expect(infraPackage.scripts?.deploy).toBe("tsx deploy.ts");
+    expect(infraPackage.scripts?.dev).toBe("tsx alchemy.run.ts --dev");
+    expect(infraPackage.scripts?.destroy).toBe("tsx alchemy.run.ts --destroy");
+    expect(readWorkflow("deploy.yml")).toContain(
+      "run: node ./node_modules/.bin/tsx alchemy.run.ts\n",
+    );
+  });
+
+  it("builds through the root-build wrapper, which only Workers Builds turns into a no-op", () => {
+    const rootPackage = JSON.parse(readFileSync(`${repoRoot}/package.json`, "utf8")) as {
+      scripts?: Record<string, string>;
+    };
+    expect(rootPackage.scripts?.build).toBe("bun packages/infra/root-build.ts");
+    // verify.yml's production builds still pass their turbo filter through it.
+    for (const app of ["fumadocs", "server"]) {
+      expect(readWorkflow("verify.yml")).toContain(`run: bun run build --filter=${app}\n`);
     }
   });
 
@@ -111,7 +141,7 @@ describe("workflow supply-chain controls", () => {
     };
     const audit = rootPackage.scripts?.["audit:dependencies"] ?? "";
     // GHSA-5j98-mcp5-4vw2 is the glob CLI's -c/--cmd injection; the build-time
-    // glob@10.3.3 (via @node-minify/core) is only used as a library. See AGENTS.md.
+    // glob@10.3.3 (via @node-minify/core) is only used as a library. See docs/agents/ci-cd.md.
     expect([...audit.matchAll(/--ignore=(\S+)/g)].map(([, id]) => id)).toEqual([
       "GHSA-5j98-mcp5-4vw2",
     ]);
@@ -146,6 +176,10 @@ describe("workflow supply-chain controls", () => {
     expect(workflow).toContain('git push --force -u origin "$BRANCH"');
     expect(workflow.match(/git push/g)).toHaveLength(1);
     expect(workflow).toContain("timeout-minutes:");
+    // Only upstream bumps its own LICENSE; forks and button-made copies skip the job.
+    expect(workflow).toMatch(
+      /\n {2}update-year:\n(?: {4}#[^\n]*\n)* {4}if: github\.repository == 'mrdemonwolf\/dirework'\n/,
+    );
   });
 
   it("blocks PRs on the dependency audit but only warns on deploys", () => {
@@ -222,11 +256,30 @@ describe("workflow supply-chain controls", () => {
     expect(rootPackage.scripts?.e2e).toBe("bun run --cwd packages/e2e e2e");
     // The e2e web worker is the bundle build:worker produced, so it must come after it,
     // and after the cheaper smoke check has already caught a bundle that cannot boot.
-    expect(verify.indexOf("bun run e2e")).toBeGreaterThan(verify.indexOf("bun run smoke:worker"));
+    expect(verify.indexOf("bun run e2e\n")).toBeGreaterThan(verify.indexOf("bun run smoke:worker"));
     // Under the build gate (a docs-only run has no bundle to test) and the e2e opt-out.
     expect(verify).toMatch(
       /- name: Browser end-to-end tests\n\s+if: \$\{\{ inputs\.run-build && inputs\.run-e2e \}\}/,
     );
+  });
+
+  it("runs its jobs in parallel behind the one check branch protection requires", () => {
+    const verify = readWorkflow("verify.yml");
+    const jobs = [...verify.slice(verify.indexOf("\njobs:")).matchAll(/^ {2}([a-z]+):$/gm)].map(
+      (match) => match[1],
+    );
+    expect(jobs).toEqual(["checks", "docs", "workers", "verify"]);
+    // "ci / verify" is the required check, so it must wait on every other job, and run even
+    // when one fails: a skipped required check counts as a pass.
+    const gate = verify.slice(verify.indexOf("\n  verify:\n"));
+    expect(gate).toContain("needs: [checks, docs, workers]");
+    expect(gate).toMatch(/if: \$\{\{ always\(\) \}\}/);
+    expect(gate).toContain("contains(needs.*.result, 'failure')");
+    expect(gate).toContain("contains(needs.*.result, 'cancelled')");
+    expect(verify.match(/run: bun run e2e(?::docs)?\n/g)).toEqual([
+      "run: bun run e2e:docs\n",
+      "run: bun run e2e\n",
+    ]);
   });
 
   it("runs the browser suite by default and lets only the deploy workflows skip it", () => {
@@ -296,6 +349,59 @@ describe("workflow supply-chain controls", () => {
     expect(deploy).toMatch(/\n {2}verify:\n {4}needs: guard\n/);
   });
 
+  it("skips verify and deploy in a copy that does not deploy with GitHub Actions", () => {
+    const deploy = readWorkflow("deploy.yml");
+    const guard = deploy.slice(deploy.indexOf("\n  guard:"), deploy.indexOf("\n  verify:"));
+    expect(guard).toMatch(
+      /\n {4}outputs:\n {6}configured: \$\{\{ steps\.configured\.outputs\.configured \}\}\n/,
+    );
+    // Upstream always counts as configured, so a missing secret there still fails the
+    // validation step instead of skipping the deploy.
+    expect(guard).toContain(`IS_UPSTREAM: \${{ github.repository == 'mrdemonwolf/dirework' }}`);
+    expect(guard).toContain(`HAS_DEPLOY_TOKEN: \${{ secrets.CLOUDFLARE_API_TOKEN != '' }}`);
+    // A fork that keeps its secrets in the production environment (which this job can't see)
+    // still has the required BETTER_AUTH_URL repository variable, so it keeps deploying.
+    expect(guard).toContain(`HAS_DEPLOY_VARS: \${{ vars.BETTER_AUTH_URL != '' }}`);
+    expect(guard).toContain(
+      'if [ "$IS_UPSTREAM" = "true" ] || [ "$HAS_DEPLOY_TOKEN" = "true" ] || [ "$HAS_DEPLOY_VARS" = "true" ]; then',
+    );
+    expect(guard).toContain('echo "configured=true" >> "$GITHUB_OUTPUT"');
+    expect(guard).toContain('echo "configured=false" >> "$GITHUB_OUTPUT"');
+    expect(guard).toContain("::notice title=Deploy skipped::");
+    // The guard never prints the token, only whether one is set.
+    expect(guard).not.toMatch(/echo[^\n]*HAS_DEPLOY_TOKEN/);
+    // The ref check still comes first and still fails the run.
+    expect(guard.indexOf("Refuse any ref but main")).toBeLessThan(guard.indexOf("id: configured"));
+
+    expect(deploy).toMatch(
+      /\n {2}verify:\n {4}needs: guard\n {4}if: needs\.guard\.outputs\.configured == 'true'\n/,
+    );
+    expect(deploy).toMatch(
+      /\n {2}deploy:\n {4}needs: \[guard, verify\]\n {4}if: needs\.guard\.outputs\.configured == 'true'\n/,
+    );
+  });
+
+  it("skips code scanning in a private copy instead of failing it", () => {
+    const codeql = readWorkflow("codeql.yml");
+    for (const name of ["Analyze JavaScript and TypeScript", "Analyze GitHub Actions"]) {
+      expect(codeql).toContain(
+        `name: ${name}\n    if: github.event.repository.private != true && (github.event_name != 'schedule' || github.repository == 'mrdemonwolf/dirework')\n`,
+      );
+    }
+  });
+
+  it("dry-runs the Deploy to Cloudflare path over the bundles verify built", () => {
+    const verify = readWorkflow("verify.yml");
+    const step = verify.indexOf("- name: Deploy to Cloudflare button dry run");
+    // Right after the budget step (both bundles exist), before the runtime smoke check.
+    expect(step).toBeGreaterThan(verify.indexOf("- name: Worker bundle budget"));
+    expect(step).toBeLessThan(verify.indexOf("- name: Client JS budget"));
+    expect(step).toBeLessThan(verify.indexOf("bun run smoke:worker"));
+    expect(verify.slice(step)).toMatch(
+      /^- name: Deploy to Cloudflare button dry run\n\s+working-directory: packages\/infra\n\s+env:\n\s+DIREWORK_DEPLOY_DRY_RUN: "1"\n\s+DIREWORK_DEPLOY_SKIP_WEB_BUILD: "1"\n\s+run: node \.\/node_modules\/\.bin\/tsx workers-builds-deploy\.ts\n/,
+    );
+  });
+
   it("checks both Worker bundles' size before the runtime smoke check", () => {
     const verify = readWorkflow("verify.yml");
     const budgetStep = verify.indexOf("- name: Worker bundle budget");
@@ -304,7 +410,7 @@ describe("workflow supply-chain controls", () => {
     expect(budgetStep).toBeLessThan(verify.indexOf("bun run smoke:worker"));
     // Same gate as the build steps, run under Node via the lockfile-pinned tsx.
     expect(verify.slice(budgetStep)).toMatch(
-      /^- name: Worker bundle budget\n\s+if: \$\{\{ inputs\.run-build \|\| inputs\.upload-docs \}\}\n\s+working-directory: packages\/infra\n\s+run: node \.\/node_modules\/\.bin\/tsx bundle-budget\.ts\n/,
+      /^- name: Worker bundle budget\n\s+working-directory: packages\/infra\n\s+run: node \.\/node_modules\/\.bin\/tsx bundle-budget\.ts\n/,
     );
   });
 
@@ -316,7 +422,7 @@ describe("workflow supply-chain controls", () => {
     expect(startupStep).toBeLessThan(verify.indexOf("bun run smoke:worker"));
     // Same gate as the build steps, run under Node via the lockfile-pinned tsx.
     expect(verify.slice(startupStep)).toMatch(
-      /^- name: Worker startup time\n\s+if: \$\{\{ inputs\.run-build \|\| inputs\.upload-docs \}\}\n\s+working-directory: packages\/infra\n\s+run: node \.\/node_modules\/\.bin\/tsx startup-check\.ts\n/,
+      /^- name: Worker startup time\n\s+working-directory: packages\/infra\n\s+run: node \.\/node_modules\/\.bin\/tsx startup-check\.ts\n/,
     );
   });
 
