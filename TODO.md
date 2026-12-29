@@ -1,9 +1,27 @@
 # TODO
 
-Owner to-dos and the product backlog, in plain language. Engineering work is tracked as pull
-requests; this file holds what only the instance owner can do, plus ideas not yet turned into PRs.
+What is left to do, in order. Do one at a time; each is its own small pull request or click.
 
-## Owner actions
+## Now
+
+- [ ] Merge and deploy the sign-in fix, then sign out and in again on the live site to prove it.
+- [ ] Tell the reporter on #331 that it is fixed, and close it.
+- [ ] Pick the new logo mark (three candidates drawn on 2026-12-29).
+
+## Next
+
+- [ ] Merge the open Dependabot pull requests in one batch, so `main` deploys once.
+- [ ] Turn on uptime alerts: set the `UPTIME_API_URL` and `UPTIME_WEB_URL` repository variables.
+  The workflow runs every 30 minutes but skips itself until both exist.
+- [ ] Run the Deploy to Cloudflare button once on a spare account, start to finish. If it works,
+  remove "beta" from the docs.
+
+## Later
+
+- [ ] A bot that runs without an open page. It needs a Durable Object, so it waits until you
+  want it: see `docs/decisions/0001-cloudflare-services.md`.
+
+## Optional, any time
 
 - [ ] Optional: turn on automatic Codex review for pull requests in the ChatGPT Codex settings
   (today every PR is reviewed by commenting `@codex review`).
@@ -42,8 +60,3 @@ requests; this file holds what only the instance owner can do, plus ideas not ye
 
 The deploy secrets stay at repository level on this instance by the owner's choice; the
 `production` environment still gates the deploy job.
-
-## Backlog (not yet a PR)
-
-- Keep the browser bot as the supported default. A browserless Durable Object bot is
-  deferred unless the owner later needs it; see `docs/decisions/0001-cloudflare-services.md`.

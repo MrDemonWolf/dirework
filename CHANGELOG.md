@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### December 2026 fixes
+
+- **Claiming an instance works again.** Twitch began refusing sign-in with
+  `insufficient_scope`, because better-auth asked for the email address without the scope for
+  it. DireWork now asks only for your login name and avatar. (#331)
+- **Security updates.** better-auth 1.7.30 and vite 8.2.6 clear the open high and critical
+  advisories. better-auth no longer checks Twitch's signature on the sign-in token, so DireWork
+  does it itself.
+- **Faster CI.** The Verify pipeline runs its checks, docs and Worker jobs in parallel.
+- **Smaller agent guide.** `AGENTS.md` is a short index; the detail moved to `docs/agents/`.
+  Finished migration notes and old reviews are gone from `docs/history/`.
+
 ### Frontend audit (November 2026)
 
 The frontend audit's waves (#243 to #317): lighter pages, fewer requests, fixes found along the

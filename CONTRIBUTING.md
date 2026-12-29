@@ -33,9 +33,9 @@ when changing UI; regenerate its outputs with `bun run tokens` after editing tok
    cp packages/infra/.env.example packages/infra/.env
    ```
 
-   The file must live at `packages/infra/.env` — Alchemy loads it (and also
-   `apps/web/.env` / `apps/server/.env` if present); a repo-root `.env` is never
-   read. Fill in the required values — see `packages/infra/.env.example` for descriptions.
+   The file must live at `packages/infra/.env`. Alchemy loads it (and also
+   `apps/web/.env` / `apps/server/.env` if present). A repo-root `.env` is never
+   read. Fill in the required values. See `packages/infra/.env.example` for descriptions.
 
 4. **Start the dev server**:
 
@@ -44,7 +44,7 @@ when changing UI; regenerate its outputs with `bun run tokens` after editing tok
    ```
 
    This runs Alchemy dev, which provisions a local D1 database and applies
-   migrations automatically — no Docker or PostgreSQL required. The web app runs
+   migrations automatically. No Docker or PostgreSQL is required. The web app runs
    at `http://localhost:3001` and docs at `http://localhost:4000`.
 
    > If you change the Drizzle schema, run `bun run db:generate` to produce a new
@@ -52,21 +52,18 @@ when changing UI; regenerate its outputs with `bun run tokens` after editing tok
 
 ## Branch Workflow
 
-- `main` — production branch, protected
-- `dev` — development branch
-
-All work should be done on feature branches created from `dev`:
+`main` is production: it is protected and every merge deploys. Work on a branch from it:
 
 ```bash
-git checkout dev
-git pull origin dev
+git checkout main
+git pull origin main
 git checkout -b feat/your-feature-name
 ```
 
 ## Making Changes
 
-- Follow existing code patterns and conventions documented in `AGENTS.md`
-- Use TypeScript strict mode — no `any` types
+- Follow existing code patterns and conventions documented in `AGENTS.md` and `docs/agents/`
+- Use TypeScript strict mode, with no `any` types
 - Use functional components with `"use client"` where needed
 - Style with Tailwind utility classes
 - Extract pure logic into testable modules (not inline in components/routers)
@@ -128,10 +125,10 @@ When adding new pure functions, add corresponding tests in a `__tests__/` direct
 ## Pull Request Process
 
 1. Ensure `bun run audit:dependencies`, `bun run lint`, `bun run check-types`, `bun run test:coverage`, and `bun run build` all pass
-2. Create a PR from your feature branch to `dev`
+2. Create a PR from your feature branch to `main`
 3. Provide a clear title and description of your changes
 4. Link any relevant issues
-5. Wait for review — maintainers may request changes
+5. Wait for review. Maintainers may request changes
 
 ## Code Quality
 

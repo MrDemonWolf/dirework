@@ -1,15 +1,12 @@
 # DireWork - Pomodoro Timer and Task List for Twitch
 
-DireWork is a personal project built for my own Twitch
-co-working and body-doubling streams. It combines a
-Pomodoro timer, viewer task list, and Twitch chat bot into
-a single self-hosted tool with customizable OBS overlays.
+Run a Pomodoro timer and a shared task list on your Twitch stream. Viewers
+add and finish tasks from chat, and both show up as OBS overlays you can
+restyle. I built DireWork for my own co-working and body-doubling streams.
 
-It is open source and supports Cloudflare's free plan for the core app,
-within the account's usage limits. Free-tier support is a project commitment;
-no paid Cloudflare service is required. DireWork is always self-hosted: you
-deploy your own instance, and MrDemonWolf, Inc. does not offer hosted instances
-or a managed hosting service.
+You host it yourself on Cloudflare's free plan, within your account's usage
+limits. No paid Cloudflare service is required. MrDemonWolf, Inc. does not
+offer hosted instances.
 
 One streamer, one owner, one channel.
 
@@ -213,6 +210,8 @@ link can use it until you regenerate the corresponding token.
 - `bun run e2e` - Run the Playwright browser tests against both Workers in
   local workerd (build the web Worker first:
   `bun run --cwd apps/web build:worker`)
+- `bun run e2e:docs` - Run the docs site's browser tests (build the docs first:
+  `bun run build --filter=fumadocs`)
 - `bun run recovery:check` - Check a synthetic local database export/import; does not access production
 - `bun run clean` - Remove generated build and type artifacts
 - `bun run db:generate` - Generate a new Drizzle migration from schema changes
@@ -273,7 +272,6 @@ your Cloudflare account; leaving OBS sources open continues to use requests.
 See [Free plan limits](https://dirework.mrdemonwolf.dev/docs/deployment/free-plan-limits).
 
 For repository documentation, start with the [documentation map](docs/README.md).
-It separates current guides and architecture decisions from dated historical reviews.
 
 ## Project Structure
 

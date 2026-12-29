@@ -33,7 +33,7 @@ user-generated HTML.
 
 Each DireWork deployment is independently operated. Production operators should:
 
-- sign in to claim the instance immediately after the first deploy finishes — until then the first Twitch account to sign in becomes the owner (recovery: the D1 reset in the deployment guide's "Recovering an instance someone else claimed");
+- sign in to claim the instance immediately after the first deploy finishes; until then the first Twitch account to sign in becomes the owner (recovery: the D1 reset in the deployment guide's "Recovering an instance someone else claimed");
 - protect the Cloudflare and GitHub accounts with MFA and least-privilege access;
 - use unique, randomly generated production secrets of at least 32 characters (on the Deploy to Cloudflare button path, the first build generates `BETTER_AUTH_SECRET` and `PROXY_SECRET` and stores them only as Worker secrets);
 - keep `BETTER_AUTH_URL` and `CORS_ORIGIN` identical and HTTPS-only;

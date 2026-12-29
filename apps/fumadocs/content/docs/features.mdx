@@ -15,14 +15,14 @@ page lists what it does. Each section ends with the page that explains how to us
 
 A focus timer that moves through its phases on its own.
 
-- **Phases** — Starting (a 5-second countdown), Focus, Break and Long break, ending in Done. There
+- **Phases:** Starting (a 5-second countdown), Focus, Break and Long break, ending in Done. There
   is no break after the last focus block
-- **Durations** — Focus 1–120 minutes, Break and Long break 1–60 minutes, set from the dashboard
-- **Long breaks** — A long break every 2–20 focus blocks
-- **Session length** — 1–99 focus blocks per session
-- **Pause and resume** — Pause mid-phase and pick up where you left off
-- **Skip** — Jump to the next phase
-- **Overlay** — A circle or rounded-rectangle progress ring with the countdown, phase label and
+- **Durations:** Focus 1–120 minutes, Break and Long break 1–60 minutes, set from the dashboard
+- **Long breaks:** A long break every 2–20 focus blocks
+- **Session length:** 1–99 focus blocks per session
+- **Pause and resume:** Pause mid-phase and pick up where you left off
+- **Skip:** Jump to the next phase
+- **Overlay:** A circle or rounded-rectangle progress ring with the countdown, phase label and
   cycle count
 
 Run it from the dashboard or with the `!timer` commands in [Chat commands](/docs/chat-commands).
@@ -32,21 +32,21 @@ The overlay is in [OBS overlays](/docs/overlays).
 
 A task list your viewers manage from Twitch chat.
 
-- **Chat commands** — Viewers add, edit, finish and remove their own tasks with `!task`, `!edit`,
+- **Chat commands:** Viewers add, edit, finish and remove their own tasks with `!task`, `!edit`,
   `!done` and `!remove`
-- **Several tasks per viewer** — Each viewer's open tasks are numbered, so `!done 2` finishes the
+- **Several tasks per viewer:** Each viewer's open tasks are numbered, so `!done 2` finishes the
   second one
-- **Focus and started tasks** — Each viewer has one focus task and can keep up to two more started
+- **Focus and started tasks:** Each viewer has one focus task and can keep up to two more started
   beside it (`!start` / `!pause`). The overlay marks the focus **Active** and the others **Started**
-- **Who can add tasks** — Everyone by default. You can limit `!task` and `!next` to followers,
+- **Who can add tasks:** Everyone by default. You can limit `!task` and `!next` to followers,
   subscribers or VIPs; mods always pass
-- **Priority** — Your own tasks are pinned to the top; viewer tasks follow in order
-- **Moderation** — Clear all tasks, clear finished tasks, or remove one viewer's tasks
-- **Author groups** — Tasks are grouped by author, each with the author's name and a done/total
+- **Priority:** Your own tasks are pinned to the top; viewer tasks follow in order
+- **Moderation:** Clear all tasks, clear finished tasks, or remove one viewer's tasks
+- **Author groups:** Tasks are grouped by author, each with the author's name and a done/total
   count
-- **Overlay** — Usernames in their Twitch chat colors, checkboxes, and strikethrough for finished
+- **Overlay:** Usernames in their Twitch chat colors, checkboxes, and strikethrough for finished
   tasks
-- **Auto-scroll** — An optional scroll animation when the list is longer than the overlay
+- **Auto-scroll:** An optional scroll animation when the list is longer than the overlay
 
 All task commands are in [Chat commands](/docs/chat-commands).
 
@@ -59,20 +59,20 @@ A visual editor for both overlays, at `/dashboard/styles`.
   <figcaption>Local Wolf Streamer demo. The preview shows edits before you save.</figcaption>
 </figure>
 
-- **Six presets** — Default, Ocean Depths, Liquid Glass Dark, Cozy Cottage, Minimal Light and
+- **Six presets:** Default, Ocean Depths, Liquid Glass Dark, Cozy Cottage, Minimal Light and
   Twitch Purple, applied with one click (or the arrow keys, then Enter)
-- **Timer, task and phase-label tabs** — Each style tab is split into Colors, Typography, Layout
+- **Timer, task and phase-label tabs:** Each style tab is split into Colors, Typography, Layout
   and Opacity, grouped by the part of the overlay they change. A dot marks a tab with unsaved
   edits
-- **Resets** — Reset one section, or the whole theme, to Default. Both ask first and change only
+- **Resets:** Reset one section, or the whole theme, to Default. Both ask first and change only
   your draft
-- **Live preview** — A 16:9 stream scene with both overlays at their real size. Select the timer
+- **Live preview:** A 16:9 stream scene with both overlays at their real size. Select the timer
   or the task list, play the countdown, zoom in with **Close-up**, and check it over a dark, light,
   bright or checkerboard backdrop. Nothing reaches the stream until you press **Save changes**,
   which updates both overlays at once
-- **Ring shapes** — A background radius of `50%` draws a circle; any other radius draws a rounded
+- **Ring shapes:** A background radius of `50%` draws a circle; any other radius draws a rounded
   rectangle
-- **Every value** — Each color, size, opacity, font and spacing value has its own control
+- **Every value:** Each color, size, opacity, font and spacing value has its own control
 
 See [Theme Center](/docs/theme-center).
 
@@ -85,21 +85,21 @@ A separate Twitch bot account answers chat commands.
   <figcaption>WolfBot demo with a simulated Twitch connection. This is not a live stream.</figcaption>
 </figure>
 
-- **Task commands** — `!task`, `!done`, `!edit`, `!remove`, `!focus`, `!start`, `!pause`,
+- **Task commands:** `!task`, `!done`, `!edit`, `!remove`, `!focus`, `!start`, `!pause`,
   `!check`, `!today`, `!next` and `!help` for everyone
-- **Timer commands** — `!timer start`, `pause`, `resume`, `skip`, `reset` and `eta`, for you and
+- **Timer commands:** `!timer start`, `pause`, `resume`, `skip`, `reset` and `eta`, for you and
   your mods
-- **Moderation commands** — `!clear all`, `!clear done` and `!clear @user` to clear tasks;
+- **Moderation commands:** `!clear all`, `!clear done` and `!clear @user` to clear tasks;
   `!mute` / `!unmute` to pause the bot; `!block @user` / `!unblock @user` for the block list
-- **Mute** — Pause the bot from **Dashboard → Bot** or with `!mute`: it ignores commands and posts
+- **Mute:** Pause the bot from **Dashboard → Bot** or with `!mute`: it ignores commands and posts
   nothing until it's unmuted
-- **Blocked viewers** — Ignore a viewer's commands and remove their tasks, from chat or the
+- **Blocked viewers:** Ignore a viewer's commands and remove their tasks, from chat or the
   **Moderation** page
-- **Replies** — Edit most of the bot's replies on the **Replies** page. A few, such as usage hints
+- **Replies:** Edit most of the bot's replies on the **Replies** page. A few, such as usage hints
   and the `!dw` help, are fixed
-- **Aliases** — Add your own names for the task, timer and `!clear` commands
-- **Its own account** — Replies come from the bot, not from you
-- **Runs in your browser** — The bot lives in a private page: an invisible widget in OBS or
+- **Aliases:** Add your own names for the task, timer and `!clear` commands
+- **Its own account:** Replies come from the bot, not from you
+- **Runs in your browser:** The bot lives in a private page: an invisible widget in OBS or
   Moblin, or a dock with controls in OBS or a browser tab. There is no bot server to run
 
 Set it up with [Bot account and page](/docs/bot); every command is in
@@ -109,17 +109,17 @@ Set it up with [Bot account and page](/docs/bot); every command is in
 
 Two transparent browser sources for OBS and other streaming software.
 
-- **Timer overlay** — The phase label, countdown and cycle count inside a progress ring
-- **Scales to fit** — The timer fills its browser source and keeps its shape. While idle it
+- **Timer overlay:** The phase label, countdown and cycle count inside a progress ring
+- **Scales to fit:** The timer fills its browser source and keeps its shape. While idle it
   shows your focus length and a full ring, so you can position it before you go live
-- **Task list overlay** — Viewer tasks with usernames and checkboxes. Each viewer's focus task
+- **Task list overlay:** Viewer tasks with usernames and checkboxes. Each viewer's focus task
   comes first, tinted and marked **Active**; tasks they started beside it follow with a
   **Started** label and no tint
-- **Transparent background** — The overlays draw no background, so they sit on your scene
-- **Private URLs** — Each overlay has its own private URL; reset it if it leaks
-- **Fast updates** — Changes appear within a few seconds, and the countdown ticks on the overlay
+- **Transparent background:** The overlays draw no background, so they sit on your scene
+- **Private URLs:** Each overlay has its own private URL; reset it if it leaks
+- **Fast updates:** Changes appear within a few seconds, and the countdown ticks on the overlay
   itself
-- **Updates itself** — After you deploy a new version, an open overlay reloads once, at a moment
+- **Updates itself:** After you deploy a new version, an open overlay reloads once, at a moment
   that won't interrupt a running countdown
 
 See [OBS overlays](/docs/overlays).
@@ -133,40 +133,40 @@ One page to run your stream.
   <figcaption>Real local dashboard with fictional Wolf Streamer data and masked private URLs.</figcaption>
 </figure>
 
-- **Set up streaming checklist** — Four steps from a fresh install to a working stream: connect the
+- **Set up streaming checklist:** Four steps from a fresh install to a working stream: connect the
   bot account, then add the bot (as an invisible widget or a dock), the timer overlay and the tasks
   overlay to OBS. DireWork can't see inside OBS, so each OBS step counts once you press **I added
   it to OBS** (**Mark as not added** undoes it). **Finish later** hides the card; the **Setup**
   button next to the greeting brings it back
-- **Stream stats** — Focus time, pomodoros and tasks done today (with how many came from chat),
+- **Stream stats:** Focus time, pomodoros and tasks done today (with how many came from chat),
   this week's focus days and your week streak (weeks in a row with at least one focus day), plus a
   14-day chart of focus minutes under the timer. A pomodoro counts when a focus phase runs to its
   end, even with no page open; skipping or stopping one still counts the minutes worked, never
   paused time. Days follow your browser's time zone, and the dashboard saves the new zone whenever
   your browser's changes. Stats are kept for about 400 days
-- **Timer controls** — Start, pause, resume, skip and stop. Durations and session length are under
+- **Timer controls:** Start, pause, resume, skip and stop. Durations and session length are under
   **Edit session settings**
-- **Task board** — Add tasks, then start, pause, make focus, mark done or remove them (with Undo).
+- **Task board:** Add tasks, then start, pause, make focus, mark done or remove them (with Undo).
   Every action is also in each row's ⋯ menu. **Clear done** and **Clear all** ask first
-- **OBS sources** — Both overlay URLs, in a Timer and a Tasks tab, each with its recommended
+- **OBS sources:** Both overlay URLs, in a Timer and a Tasks tab, each with its recommended
   browser-source size (300×300 for the timer, 700×800 for the task list) and Show, Copy and
   Reset buttons
-- **Live preview** — Turn it on in a tab to see that overlay as OBS shows it. One preview runs at
+- **Live preview:** Turn it on in a tab to see that overlay as OBS shows it. One preview runs at
   a time, and it pauses while the dashboard tab is hidden
-- **Bot status** — A chip in the header shows whether the bot page is connected
-- **Greeting** — The dashboard greets you by name for the time of day, with a different line each
+- **Bot status:** A chip in the header shows whether the bot page is connected
+- **Greeting:** The dashboard greets you by name for the time of day, with a different line each
   day
 
 [Your first stream](/docs/first-stream) walks through the checklist.
 
 ## Look and feel
 
-- **Dark first** — Neutral near-black surfaces, one blue accent and LED-style status chips, with a
+- **Dark first:** Neutral near-black surfaces, one blue accent and LED-style status chips, with a
   matching light mode
-- **Dark and light mode** — Switch themes from the header
-- **Works on a phone** — Larger tap targets on touch screens, and task actions that don't need a
+- **Dark and light mode:** Switch themes from the header
+- **Works on a phone:** Larger tap targets on touch screens, and task actions that don't need a
   mouse
-- **Install it** — Add the dashboard to your home screen and it opens like an app. In Chrome on
+- **Install it:** Add the dashboard to your home screen and it opens like an app. In Chrome on
   Android, open the menu and choose **Install app**; in Safari on iOS, tap **Share**, then **Add
   to Home Screen**. It needs a connection: there is no offline mode
 
@@ -174,10 +174,10 @@ The colors and components are documented in [Design system](/docs/design-system)
 
 ## Self-hosted and single-owner
 
-- **One streamer per instance** — Each streamer deploys and runs their own copy
-- **Your data, your account** — Everything lives in your own Cloudflare account
-- **No database server** — Cloudflare D1 (SQLite), with nothing to install or maintain
-- **Free plan** — No paid Cloudflare service is required; the app runs within the free plan's
+- **One streamer per instance:** Each streamer deploys and runs their own copy
+- **Your data, your account:** Everything lives in your own Cloudflare account
+- **No database server:** Cloudflare D1 (SQLite), with nothing to install or maintain
+- **Free plan:** No paid Cloudflare service is required; the app runs within the free plan's
   account quotas
 
 [About DireWork](/docs/about) explains how it works and lists the tech stack;

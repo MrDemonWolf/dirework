@@ -9,7 +9,7 @@ DireWork ships a small design system so the web app, the docs site, and the OBS 
 
 ```text
 design-system/
-  tokens.json          # the tokens — edit this
+  tokens.json          # the tokens: edit this
   scripts/render.ts    # pure renderers (tokens → CSS / TS strings)
   scripts/generate.ts  # writes the generated files
   README.md            # full reference
@@ -66,7 +66,7 @@ Type:
 
 - **Display / headings:** Montserrat (`--font-display`)
 - **Body:** IBM Plex Sans (`--font-body`)
-- **Labels & numerals:** IBM Plex Mono (`--font-mono`) — timer digits use `tabular-nums`
+- **Labels & numerals:** IBM Plex Mono (`--font-mono`). Timer digits use `tabular-nums`
 
 ## Tokens
 
@@ -97,7 +97,7 @@ The docs stylesheet (`apps/fumadocs/src/app/global.css`) maps the generated pale
 | Surface | `--bg-base` / `--bg-surface` / `--bg-elev` | `var(--background)` / `var(--muted)` / `var(--card)` |
 | Text | `--txt-1` / `--txt-2`, `--hairline` | `var(--foreground)` / `var(--muted-foreground)` |
 | Fonts | `--font-display` / `--font-body` / `--font-mono` | Montserrat / Plex Sans / Plex Mono |
-| Radius | `--dw-radius-control` | `9px` — pills, chips, kickers, buttons |
+| Radius | `--dw-radius-control` | `9px`: pills, chips, kickers, buttons |
 
 The console classes (`panel`, `panel-hero`, `panel-inset`, `console-label`, `console-rule`, `bg-grain`) are generated into both files from one body, so the app and the docs cannot drift; the docs edge them with the lighter `--hairline`. Fonts stay hand-written in both stylesheets because they wrap the `next/font` variables. The docs copy carries no radius scale: fumadocs-ui compiles its own `rounded-*` utilities against the docs theme, so overriding it would restyle every fumadocs component.
 
