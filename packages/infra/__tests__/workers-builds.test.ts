@@ -283,9 +283,10 @@ describe("secrets", () => {
   it("on a first deploy generates both secrets, shares PROXY_SECRET, and takes Twitch from the build", () => {
     const plan = planSecrets({
       apiSecrets: new Set(),
-      webSecrets: new Set(),
+      webSecrets: null,
       env: twitch,
       apiName: "dirework-api",
+      webName: "dirework",
       generate,
     });
     expect(plan.errors).toEqual([]);
@@ -303,22 +304,44 @@ describe("secrets", () => {
       webSecrets: new Set(["PROXY_SECRET"]),
       env: twitch,
       apiName: "dirework-api",
+      webName: "dirework",
       generate,
     });
     expect(plan).toEqual({ api: {}, web: {}, generated: [], errors: [] });
   });
 
-  it("re-keys PROXY_SECRET on both Workers when either one lacks it", () => {
+  it.each([
+    ["the web Worker does not exist yet", ["PROXY_SECRET"], null],
+    ["the api Worker lacks it", [], new Set(["PROXY_SECRET"])],
+  ])("re-keys PROXY_SECRET on both Workers when %s", (_case, apiExtra, webSecrets) => {
     const plan = planSecrets({
-      apiSecrets: new Set(["BETTER_AUTH_SECRET", "PROXY_SECRET", ...TWITCH_SECRETS]),
-      webSecrets: new Set(),
+      apiSecrets: new Set(["BETTER_AUTH_SECRET", ...apiExtra, ...TWITCH_SECRETS]),
+      webSecrets,
       env: {},
       apiName: "dirework-api",
+      webName: "dirework",
       generate,
     });
     expect(plan.generated).toEqual(["PROXY_SECRET"]);
     expect(Object.keys(plan.api)).toEqual(["PROXY_SECRET"]);
     expect(plan.web.PROXY_SECRET).toBe(plan.api.PROXY_SECRET);
+  });
+
+  it.each([
+    ["no secrets", []],
+    ["only another app's secrets", ["STRIPE_KEY"]],
+  ])("refuses to replace an existing web Worker that holds %s", (_case, webSecrets) => {
+    const plan = planSecrets({
+      apiSecrets: new Set(),
+      webSecrets: new Set(webSecrets),
+      env: twitch,
+      apiName: "blog-api",
+      webName: "blog",
+      generate,
+    });
+    expect(plan.errors).toHaveLength(1);
+    expect(plan.errors[0]).toContain("A Worker named blog already exists");
+    expect(plan).toMatchObject({ api: {}, web: {}, generated: [] });
   });
 
   it("fails with where to set the Twitch pair when neither the Worker nor the build has it", () => {
@@ -327,6 +350,7 @@ describe("secrets", () => {
       webSecrets: new Set(["PROXY_SECRET"]),
       env: { TWITCH_CLIENT_SECRET: "  " },
       apiName: "stream-api",
+      webName: "stream",
       generate,
     });
     expect(plan.errors).toHaveLength(1);

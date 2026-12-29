@@ -186,8 +186,9 @@ rate limits; no `vars`, so `DEV_LOGIN` can never be a field on the deploy page),
 for the two Twitch keys in `.dev.vars.example`, and runs Workers Builds with the root
 `bun run build` (a no-op under `WORKERS_CI`, `packages/infra/root-build.ts`) and `bun run deploy`
 (`packages/infra/deploy.ts` routes to `workers-builds-deploy.ts` when `WORKERS_CI=1`, else
-Alchemy). That script deploys BOTH Workers from the one build: migrations, the api (connected
-Worker), the web build, then the web Worker with `WRANGLER_CI_OVERRIDE_NAME` /
+Alchemy). That script stops before any change if the web Worker's name belongs to a Worker
+without `PROXY_SECRET` (another app). It deploys BOTH Workers from the one build: the web build,
+migrations, the api (connected Worker), then the web Worker with `WRANGLER_CI_OVERRIDE_NAME` /
 `WRANGLER_CI_MATCH_TAG` stripped (wrangler would otherwise force it onto the api), `--var`s for
 the origins it derives from the account's workers.dev subdomain, generated
 `BETTER_AUTH_SECRET` / `PROXY_SECRET` through a temp `--secrets-file`, `DEV_LOGIN:false`, then the

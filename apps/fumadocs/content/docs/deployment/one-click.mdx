@@ -61,7 +61,8 @@ account. Name the new repository whatever you like.
 
 Keep the Worker name `dirework-api` and the database name `dirework-db`. The web Worker is
 named after the API Worker (`dirework-api` becomes `dirework`), and your Twitch redirect URLs
-use that name. [Updating](/docs/deployment/updating) also assumes the default database name.
+use that name. If you already have a Worker named `dirework`, use another API name, such as
+`stream-api` (which gives `stream`). [Updating](/docs/deployment/updating) also assumes the default database name.
 
 </Step>
 <Step>
@@ -126,19 +127,22 @@ in this order. When a build fails, its log names the step:
    [custom domains](#use-a-custom-domain).
 2. Checks the secrets on both Workers and plans any that are missing: `BETTER_AUTH_SECRET`
    on `dirework-api`, and one `PROXY_SECRET` that both Workers share. It never replaces a
-   secret that exists; the one exception is a `PROXY_SECRET` missing on one Worker, which
-   gets a new value on both.
-3. Applies new database migrations (`wrangler d1 migrations apply DB --remote`) before the API
+   secret that exists; the one exception is a `PROXY_SECRET` missing on the API, which
+   gets a new value on both. If a Worker already has the web app's name and no
+   `PROXY_SECRET`, the build stops before it changes anything, so it can't replace another app.
+3. Builds the web app for the API's address, so a failed web build changes nothing live. (If
+   the build can't look up your subdomain, steps 4 and 5 run once first to find it.)
+4. Applies new database migrations (`wrangler d1 migrations apply DB --remote`) before the API
    deploy. Only when `wrangler.jsonc` has no database id and no database by that name exists yet
    does the build deploy the API first, which creates the database, and migrate right after.
-4. Deploys `dirework-api`, with any new secrets.
-5. Builds the web app for the API's address and deploys `dirework`.
-6. Runs one database statement that clears any Twitch tokens stored with the owner's
+5. Deploys `dirework-api`, with any new secrets.
+6. Deploys `dirework`.
+7. Runs one database statement that clears any Twitch tokens stored with the owner's
    sign-in. DireWork never keeps them; this is the same safety net the GitHub Actions deploy
    runs after each deploy.
-7. Runs the same [smoke check](/docs/deployment/github-actions#smoke-check) as the GitHub
+8. Runs the same [smoke check](/docs/deployment/github-actions#smoke-check) as the GitHub
    Actions path.
-8. Prints both addresses and the two Twitch redirect URLs.
+9. Prints both addresses and the two Twitch redirect URLs.
 
 Your copy also contains DireWork's GitHub Actions workflows. Its **Deploy** workflow finds no
 `CLOUDFLARE_API_TOKEN` secret or `BETTER_AUTH_URL` variable and skips itself with a "Deploy skipped" notice. Don't add the
@@ -175,6 +179,7 @@ one does.
 | --- | --- |
 | The migration step fails with an authentication or permission error | Cloudflare → **My Profile → API Tokens**: edit the token Workers Builds created for this Worker, add **Account → D1 → Edit**, save, then retry the build. |
 | The log says `TWITCH_CLIENT_ID is not set` (or `TWITCH_CLIENT_SECRET`) | Add both as secrets on `dirework-api` under **Settings → Variables and Secrets**, then retry the build. |
+| The log says `A Worker named dirework already exists` | You have another Worker with the web app's name. Rename or delete it, then retry. Or deploy again from the button with a different API Worker name. |
 | The log says `Invalid origins` | `BETTER_AUTH_URL` or `DIREWORK_API_URL` from [Use a custom domain](#use-a-custom-domain) is wrong: each must be a bare `https` origin (no path, no trailing slash), and the two must differ. Fix it under **Settings → Build**, then retry. |
 | The log says `Invalid build variables` | The log names the variable. `DOCS_URL`, `PRIVACY_POLICY_URL` and `TERMS_OF_SERVICE_URL` must be `https` URLs without credentials (a path is fine), and `DEV_LOGIN` / `NEXT_PUBLIC_DEV_LOGIN` must not be set to `true`. Fix it under **Settings → Build**, then retry. |
 | The log says it could not find `https://dirework-api.<subdomain>.workers.dev` in wrangler's output | Your account has no workers.dev subdomain yet. Open **Workers & Pages** once to pick one, then retry the build. |

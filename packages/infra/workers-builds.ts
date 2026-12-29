@@ -256,26 +256,37 @@ export interface SecretPlan {
 
 /**
  * Which secrets each deploy uploads. Existing secrets are never replaced, except
- * PROXY_SECRET, which both Workers must share: missing on either one, a new value goes
- * to both. BETTER_AUTH_SECRET is generated once. The Twitch pair comes from the deploy
+ * PROXY_SECRET, which both Workers must share: missing on the api, or with no web Worker
+ * yet, a new value goes to both. A web Worker that exists without it is not ours: stop. BETTER_AUTH_SECRET is generated once. The Twitch pair comes from the deploy
  * page (set on the api Worker) or, failing that, from build variables; with neither,
  * the deploy fails with where to set them.
  */
 export function planSecrets(input: {
   apiSecrets: ReadonlySet<string>;
-  webSecrets: ReadonlySet<string>;
+  /** null when the web Worker does not exist yet. */
+  webSecrets: ReadonlySet<string> | null;
   env: DeployEnvironment;
   apiName: string;
+  webName: string;
   generate: () => string;
 }): SecretPlan {
-  const { apiSecrets, webSecrets, env, apiName, generate } = input;
+  const { apiSecrets, webSecrets, env, apiName, webName, generate } = input;
   const plan: SecretPlan = { api: {}, web: {}, generated: [], errors: [] };
+
+  // DireWork's web Worker gets PROXY_SECRET with its first deploy, so one without it is
+  // most likely another app whose name matches ours: deploying would replace it.
+  if (webSecrets && !webSecrets.has("PROXY_SECRET")) {
+    plan.errors.push(
+      `A Worker named ${webName} already exists and has no PROXY_SECRET, so it does not look like DireWork's web app. Nothing was deployed, because deploying would replace it. Rename or delete that Worker, or start over from the deploy button with a different api Worker name.`,
+    );
+    return plan;
+  }
 
   if (!apiSecrets.has("BETTER_AUTH_SECRET")) {
     plan.api.BETTER_AUTH_SECRET = generate();
     plan.generated.push("BETTER_AUTH_SECRET");
   }
-  if (!apiSecrets.has("PROXY_SECRET") || !webSecrets.has("PROXY_SECRET")) {
+  if (!apiSecrets.has("PROXY_SECRET") || !webSecrets) {
     const proxySecret = generate();
     plan.api.PROXY_SECRET = proxySecret;
     plan.web.PROXY_SECRET = proxySecret;

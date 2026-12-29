@@ -120,14 +120,14 @@ async function databaseExists(token: string | undefined, accountId: string | nul
   }
 }
 
-/** Secret NAMES on a Worker; an empty set when the Worker does not exist yet. */
-function listSecrets(workerName: string, env: DeployEnvironment): Set<string> {
+/** Secret NAMES on a Worker; null when the Worker does not exist yet. */
+function listSecrets(workerName: string, env: DeployEnvironment): Set<string> | null {
   const { status, stdout, output } = capture(
     ["secret", "list", "--name", workerName, "--format", "json", "-c", rootConfigPath],
     env,
   );
   if (status === 0) return parseSecretNames(stdout);
-  if (isMissingWorkerError(output)) return new Set();
+  if (isMissingWorkerError(output)) return null;
   // The list holds names only, so its tail is safe to show.
   throw new DeployError(
     `wrangler secret list --name ${workerName} failed:\n${output.split("\n").slice(-15).join("\n")}`,
@@ -190,8 +190,8 @@ async function main(): Promise<void> {
   else console.log("BETTER_AUTH_URL and DIREWORK_API_URL are set: using those origins.");
 
   const plan = planSecrets({
-    apiSecrets: dryRun ? new Set() : listSecrets(names.api, apiEnv),
-    webSecrets: dryRun ? new Set() : listSecrets(names.web, webEnv),
+    apiSecrets: (dryRun ? null : listSecrets(names.api, apiEnv)) ?? new Set(),
+    webSecrets: dryRun ? null : listSecrets(names.web, webEnv),
     // A dry run uploads nothing, so placeholders stand in for the deploy page's values.
     env: dryRun
       ? {
@@ -201,6 +201,7 @@ async function main(): Promise<void> {
         }
       : env,
     apiName: names.api,
+    webName: names.web,
     generate: () => generateSecret(randomBytes),
   });
   if (plan.errors.length > 0) throw new DeployError(plan.errors.join("\n"));
@@ -232,9 +233,39 @@ async function main(): Promise<void> {
       ...apiVarArgs({ env, webOrigin, buildId }),
     ];
 
+    const resolveAndBuildWeb = (workersDevSubdomain: string) => {
+      const origins = resolveOrigins({ env, names, subdomain: workersDevSubdomain });
+      if (origins.errors.length > 0) {
+        throw new DeployError(`Invalid origins:\n- ${origins.errors.join("\n- ")}`);
+      }
+      console.log(`api origin ${origins.api}, web origin ${origins.web}`);
+
+      if (skipsWebBuild(env)) {
+        if (!existsSync(path.join(webDir, ".open-next/worker.js"))) {
+          throw new DeployError(
+            "DIREWORK_DEPLOY_SKIP_WEB_BUILD=1 but apps/web/.open-next has no build. Run `bun run build:worker` in apps/web first.",
+          );
+        }
+        console.log("Reusing the existing apps/web/.open-next build.");
+      } else {
+        console.log(`Building the web Worker against ${origins.api}…`);
+        run(
+          "bun",
+          ["run", "build:worker"],
+          { cwd: webDir, env: childEnv(env, { webBuild: { apiOrigin: origins.api } }) },
+          "The web build",
+        );
+      }
+      return origins;
+    };
+
+    // Build first when the origins are known, so a failed build changes nothing live.
+    if (subdomain) console.log(`workers.dev subdomain: ${subdomain}`);
+    let origins = subdomain === null ? null : resolveAndBuildWeb(subdomain);
+
     if (!dryRun && order === "migrate-first") migrate(apiEnv);
 
-    if (subdomain === null) {
+    if (!origins) {
       console.log("Deploying the api once to read its workers.dev URL from wrangler…");
       const first = capture(apiDeployArgs(), apiEnv);
       console.log(first.output);
@@ -246,35 +277,11 @@ async function main(): Promise<void> {
         );
       }
       console.log(`workers.dev subdomain from the deploy output: ${subdomain}`);
-    } else if (subdomain) {
-      console.log(`workers.dev subdomain: ${subdomain}`);
+      origins = resolveAndBuildWeb(subdomain);
     }
-
-    const origins = resolveOrigins({ env, names, subdomain });
-    if (origins.errors.length > 0) {
-      throw new DeployError(`Invalid origins:\n- ${origins.errors.join("\n- ")}`);
-    }
-    console.log(`api origin ${origins.api}, web origin ${origins.web}`);
 
     run(wrangler, apiDeployArgs(origins.web), { cwd: repoRoot, env: apiEnv }, "The api deploy");
     if (!dryRun && order === "deploy-first") migrate(apiEnv);
-
-    if (skipsWebBuild(env)) {
-      if (!existsSync(path.join(webDir, ".open-next/worker.js"))) {
-        throw new DeployError(
-          "DIREWORK_DEPLOY_SKIP_WEB_BUILD=1 but apps/web/.open-next has no build. Run `bun run build:worker` in apps/web first.",
-        );
-      }
-      console.log("Reusing the existing apps/web/.open-next build.");
-    } else {
-      console.log(`Building the web Worker against ${origins.api}…`);
-      run(
-        "bun",
-        ["run", "build:worker"],
-        { cwd: webDir, env: childEnv(env, { webBuild: { apiOrigin: origins.api } }) },
-        "The web build",
-      );
-    }
 
     const webConfigPath = path.join(dir, "web.wrangler.json");
     writeFileSync(
