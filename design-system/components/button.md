@@ -51,7 +51,7 @@ The module also exports the two recipes for controls that aren't a `Button`:
   - `proseOnTint`: the same underlined link in `text-foreground`, for a link on a tinted box
     (the sign-in notice's destructive Callout), where `text-link` is only AA in light mode;
     foreground stays AAA there (`contrast.md`).
-  - `quiet`: no underline, `hover:text-foreground`: the AGENTS.md Footer Convention, used by
+  - `quiet`: no underline, `hover:text-foreground`: the Footer Convention (`docs/agents/frontend.md`), used by
     the `(app)` footer links.
 - `focusRing`: `focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none`, the
   keyboard focus for hand-rolled triggers, chips, checkboxes and nav tabs (README "Focus").

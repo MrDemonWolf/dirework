@@ -91,5 +91,5 @@ Constraints:
 
 - Cloudflare Web Analytics: `https://developers.cloudflare.com/web-analytics/about/` and
   `https://developers.cloudflare.com/web-analytics/get-started/`.
-- AGENTS.md "Telemetry"; [ADR 0001](0001-cloudflare-services.md) §5 (Workers Logs on Free:
+- docs/agents/observability.md "Telemetry"; [ADR 0001](0001-cloudflare-services.md) §5 (Workers Logs on Free:
   3 days, 200,000 events a day).

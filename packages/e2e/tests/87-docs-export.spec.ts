@@ -324,7 +324,7 @@ test("every same-site link and #fragment in the export resolves", () => {
 /**
  * Anchors older README copies deep-link (forks keep their README). Nothing inside the export
  * links them, so the test above can't notice a heading that moved; these stubs stay on
- * /docs/deployment for that reason (docs-ia-style link contracts, AGENTS.md).
+ * /docs/deployment for that reason (docs/agents/ci-cd.md).
  */
 const README_ANCHORS = ["#quick-start", "#free-plan-limits", "#updating-your-instance"];
 

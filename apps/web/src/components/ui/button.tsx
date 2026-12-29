@@ -72,7 +72,7 @@ const focusRing = "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ou
  * AAA as text; never `text-primary`, the fill) and always underlined, so it is told apart
  * from the copy by more than color. `proseOnTint`: the same underlined link in `foreground`,
  * for a link on a tinted box (the destructive Callout), where `text-link` would drop to AA in
- * light mode; foreground stays AAA there. `quiet`: AGENTS.md's Footer Convention, no
+ * light mode; foreground stays AAA there. `quiet`: the Footer Convention (docs/agents/frontend.md), no
  * underline, `font-medium`, a hover highlight to `foreground`, for links in muted chrome.
  */
 const linkVariants = cva(

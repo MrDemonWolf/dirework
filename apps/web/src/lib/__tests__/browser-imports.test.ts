@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-// What the browser must not download (AGENTS.md "Browser-bundled web code"):
+// What the browser must not download (docs/agents/api.md):
 // - the D1 schema, which drags drizzle-orm, every table, cuid2/@noble/hashes and a Buffer
 //   polyfill into the chunk that imports it. Never, on any page;
 // - zod, and config-shared, which builds its zod schemas as it loads. Only the two pages

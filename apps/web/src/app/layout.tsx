@@ -81,7 +81,7 @@ export function generateMetadata(): Metadata {
 /**
  * suppressHydrationWarning on <html>: the inline <head> script (lib/theme-init.ts) sets the
  * theme class and color-scheme before first paint on every route, and next-themes (mounted by
- * the (app) layout only) keeps them in sync after, so <html> never matches the server markup (see AGENTS.md "Hydration Safety"). The script
+ * the (app) layout only) keeps them in sync after, so <html> never matches the server markup (see docs/agents/rendering.md "Hydration Safety"). The script
  * sits in <head>, not <body>, so a streamed dark page never paints white first. Next merges
  * the metadata tags into this <head>.
  */

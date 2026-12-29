@@ -1,5 +1,5 @@
 // Site-wide footer for the docs + marketing site, rendered once by the root layout.
-// The copyright line follows the repo's footer convention (AGENTS.md "Footer Convention"),
+// The copyright line follows the repo's footer convention (docs/agents/frontend.md "Footer Convention"),
 // shared with the web app's footer in apps/web/src/app/(app)/layout.tsx.
 
 import Link from "fumadocs-core/link";
