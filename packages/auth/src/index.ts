@@ -5,7 +5,9 @@ import * as schema from "@dirework/db/schema";
 import { env } from "@dirework/env/server";
 import { betterAuth, type BetterAuthPlugin } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
+import { validateToken } from "better-auth/oauth2";
+import type { TwitchProfile } from "better-auth/social-providers";
 
 import { devLoginPlugin, isDevLoginEnabled } from "./dev-login";
 import { persistTwitchIdFromAccount } from "./twitch-identity";
@@ -95,6 +97,51 @@ export async function scrubOwnerTokens(db: DbClient): Promise<void> {
  */
 export function twitchPlaceholderEmail(twitchId: string): string {
   return `${twitchId}@users.twitch.invalid`;
+}
+
+/**
+ * The id_token claims sign-in asks Twitch for: the login name and avatar the user menu shows
+ * (`sub` is always present). better-auth adds email/email_verified to any list passed as the
+ * provider's `claims`, and Twitch refuses those without user:read:email (`insufficient_scope`,
+ * #331), so the hook below replaces the whole parameter instead.
+ */
+const TWITCH_SIGN_IN_CLAIMS = JSON.stringify({
+  id_token: { preferred_username: null, picture: null },
+});
+
+/**
+ * The user a Twitch id_token names, or null unless Twitch signed it for this app. better-auth's
+ * own Twitch provider only decodes the token (it verified it in 1.7.11, not since 1.7.16).
+ */
+async function verifiedTwitchUser(idToken: string | undefined, clientId: string) {
+  if (!idToken) return null;
+  try {
+    const { payload } = await validateToken<TwitchProfile>(
+      idToken,
+      "https://id.twitch.tv/oauth2/keys",
+      {
+        issuer: "https://id.twitch.tv/oauth2",
+        audience: clientId,
+        algorithms: ["RS256"],
+        requiredClaims: ["iss", "sub", "aud", "exp", "iat"],
+        clockTolerance: 30,
+      },
+    );
+    if (!payload.sub) return null;
+    return {
+      user: {
+        name: payload.preferred_username,
+        image: payload.picture,
+        email: twitchPlaceholderEmail(payload.sub),
+        emailVerified: false,
+        twitchId: payload.sub,
+      },
+      data: payload,
+    };
+  } catch {
+    // A bad signature, claim or key fetch: better-auth turns null into a sign-in error.
+    return null;
+  }
 }
 
 /**
@@ -197,19 +244,7 @@ export function createAuth() {
         // openid only: without user:read:email Twitch never returns the email.
         disableDefaultScope: true,
         scope: ["openid"],
-        // Only the id_token claims mapProfileToUser/getUserInfo read (sub is
-        // always present): the login name and the avatar shown in the user
-        // menu. NOTE: better-auth (1.6, still in 1.7) createAuthorizationURL merges
-        // email/email_verified into the claims param whatever is passed here;
-        // Twitch omits them unless user:read:email is granted, which it never
-        // is. The privacy policy wording reflects exactly this.
-        claims: ["preferred_username", "picture"],
-        mapProfileToUser: (profile) => ({
-          email: twitchPlaceholderEmail(profile.sub),
-          emailVerified: false,
-          twitchId: profile.sub,
-          displayName: profile.preferred_username,
-        }),
+        getUserInfo: ({ idToken }) => verifiedTwitchUser(idToken, env.TWITCH_CLIENT_ID),
       },
     },
     session: {
@@ -232,6 +267,16 @@ export function createAuth() {
         secure: true,
         httpOnly: true,
       },
+    },
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== "/sign-in/social") return;
+        return {
+          context: {
+            body: { ...ctx.body, additionalParams: { claims: TWITCH_SIGN_IN_CLAIMS } },
+          },
+        };
+      }),
     },
     databaseHooks: {
       user: {
