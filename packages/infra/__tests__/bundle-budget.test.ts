@@ -92,7 +92,7 @@ describe("WORKER_BUDGET_KIB", () => {
   // The docs restate the gate. They must name the same ratchet, and Cloudflare's real
   // limit rather than the 3 MiB compressed cap it removed on 2026-09-04.
   it.each([
-    "AGENTS.md",
+    "docs/agents/ci-cd.md",
     ".github/workflows/verify.yml",
     "apps/fumadocs/content/docs/deployment/free-plan-limits.mdx",
   ])("%s states the ratchet and the 64 MiB limit, not the removed compressed cap", (file) => {

@@ -6,8 +6,8 @@ import { defineConfig, devices } from "@playwright/test";
  * (tests/docs-export.ts), so the api and web workers playwright.config.ts boots aren't needed,
  * and since the specs share no state they run in parallel. Build the export first (`bun run
  * build` in apps/fumadocs); a missing or stale one skips with that hint. DIREWORK_DOCS_OUT
- * points the specs at another export. CI runs these specs inside the full suite
- * (playwright.config.ts) instead.
+ * points the specs at another export. verify.yml's docs job runs this config; playwright.config.ts
+ * leaves these specs out.
  */
 export default defineConfig({
   testDir: "./tests",

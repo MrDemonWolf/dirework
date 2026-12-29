@@ -300,7 +300,7 @@ describe("verify.yml", () => {
     expect(step).toBeGreaterThan(verify.indexOf("- name: Worker bundle budget"));
     expect(step).toBeLessThan(verify.indexOf("bun run smoke:worker"));
     expect(verify.slice(step)).toMatch(
-      /^- name: Client JS budget\n\s+if: \$\{\{ inputs\.run-build \|\| inputs\.upload-docs \}\}\n\s+working-directory: packages\/infra\n\s+run: node \.\/node_modules\/\.bin\/tsx client-budget\.ts\n/,
+      /^- name: Client JS budget\n\s+working-directory: packages\/infra\n\s+run: node \.\/node_modules\/\.bin\/tsx client-budget\.ts\n/,
     );
   });
 });

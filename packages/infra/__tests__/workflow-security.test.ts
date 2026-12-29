@@ -98,8 +98,10 @@ describe("workflow supply-chain controls", () => {
       scripts?: Record<string, string>;
     };
     expect(rootPackage.scripts?.build).toBe("bun packages/infra/root-build.ts");
-    // verify.yml's production build still passes its turbo filter through it.
-    expect(readWorkflow("verify.yml")).toContain("run: bun run build --filter='!web'");
+    // verify.yml's production builds still pass their turbo filter through it.
+    for (const app of ["fumadocs", "server"]) {
+      expect(readWorkflow("verify.yml")).toContain(`run: bun run build --filter=${app}\n`);
+    }
   });
 
   it("bundle-checks the API Worker during the shared production build", () => {
@@ -139,7 +141,7 @@ describe("workflow supply-chain controls", () => {
     };
     const audit = rootPackage.scripts?.["audit:dependencies"] ?? "";
     // GHSA-5j98-mcp5-4vw2 is the glob CLI's -c/--cmd injection; the build-time
-    // glob@10.3.3 (via @node-minify/core) is only used as a library. See AGENTS.md.
+    // glob@10.3.3 (via @node-minify/core) is only used as a library. See docs/agents/ci-cd.md.
     expect([...audit.matchAll(/--ignore=(\S+)/g)].map(([, id]) => id)).toEqual([
       "GHSA-5j98-mcp5-4vw2",
     ]);
@@ -254,11 +256,30 @@ describe("workflow supply-chain controls", () => {
     expect(rootPackage.scripts?.e2e).toBe("bun run --cwd packages/e2e e2e");
     // The e2e web worker is the bundle build:worker produced, so it must come after it,
     // and after the cheaper smoke check has already caught a bundle that cannot boot.
-    expect(verify.indexOf("bun run e2e")).toBeGreaterThan(verify.indexOf("bun run smoke:worker"));
+    expect(verify.indexOf("bun run e2e\n")).toBeGreaterThan(verify.indexOf("bun run smoke:worker"));
     // Under the build gate (a docs-only run has no bundle to test) and the e2e opt-out.
     expect(verify).toMatch(
       /- name: Browser end-to-end tests\n\s+if: \$\{\{ inputs\.run-build && inputs\.run-e2e \}\}/,
     );
+  });
+
+  it("runs its jobs in parallel behind the one check branch protection requires", () => {
+    const verify = readWorkflow("verify.yml");
+    const jobs = [...verify.slice(verify.indexOf("\njobs:")).matchAll(/^ {2}([a-z]+):$/gm)].map(
+      (match) => match[1],
+    );
+    expect(jobs).toEqual(["checks", "docs", "workers", "verify"]);
+    // "ci / verify" is the required check, so it must wait on every other job, and run even
+    // when one fails: a skipped required check counts as a pass.
+    const gate = verify.slice(verify.indexOf("\n  verify:\n"));
+    expect(gate).toContain("needs: [checks, docs, workers]");
+    expect(gate).toMatch(/if: \$\{\{ always\(\) \}\}/);
+    expect(gate).toContain("contains(needs.*.result, 'failure')");
+    expect(gate).toContain("contains(needs.*.result, 'cancelled')");
+    expect(verify.match(/run: bun run e2e(?::docs)?\n/g)).toEqual([
+      "run: bun run e2e:docs\n",
+      "run: bun run e2e\n",
+    ]);
   });
 
   it("runs the browser suite by default and lets only the deploy workflows skip it", () => {
@@ -377,7 +398,7 @@ describe("workflow supply-chain controls", () => {
     expect(step).toBeLessThan(verify.indexOf("- name: Client JS budget"));
     expect(step).toBeLessThan(verify.indexOf("bun run smoke:worker"));
     expect(verify.slice(step)).toMatch(
-      /^- name: Deploy to Cloudflare button dry run\n\s+if: \$\{\{ inputs\.run-build \|\| inputs\.upload-docs \}\}\n\s+working-directory: packages\/infra\n\s+env:\n\s+DIREWORK_DEPLOY_DRY_RUN: "1"\n\s+DIREWORK_DEPLOY_SKIP_WEB_BUILD: "1"\n\s+run: node \.\/node_modules\/\.bin\/tsx workers-builds-deploy\.ts\n/,
+      /^- name: Deploy to Cloudflare button dry run\n\s+working-directory: packages\/infra\n\s+env:\n\s+DIREWORK_DEPLOY_DRY_RUN: "1"\n\s+DIREWORK_DEPLOY_SKIP_WEB_BUILD: "1"\n\s+run: node \.\/node_modules\/\.bin\/tsx workers-builds-deploy\.ts\n/,
     );
   });
 
@@ -389,7 +410,7 @@ describe("workflow supply-chain controls", () => {
     expect(budgetStep).toBeLessThan(verify.indexOf("bun run smoke:worker"));
     // Same gate as the build steps, run under Node via the lockfile-pinned tsx.
     expect(verify.slice(budgetStep)).toMatch(
-      /^- name: Worker bundle budget\n\s+if: \$\{\{ inputs\.run-build \|\| inputs\.upload-docs \}\}\n\s+working-directory: packages\/infra\n\s+run: node \.\/node_modules\/\.bin\/tsx bundle-budget\.ts\n/,
+      /^- name: Worker bundle budget\n\s+working-directory: packages\/infra\n\s+run: node \.\/node_modules\/\.bin\/tsx bundle-budget\.ts\n/,
     );
   });
 
@@ -401,7 +422,7 @@ describe("workflow supply-chain controls", () => {
     expect(startupStep).toBeLessThan(verify.indexOf("bun run smoke:worker"));
     // Same gate as the build steps, run under Node via the lockfile-pinned tsx.
     expect(verify.slice(startupStep)).toMatch(
-      /^- name: Worker startup time\n\s+if: \$\{\{ inputs\.run-build \|\| inputs\.upload-docs \}\}\n\s+working-directory: packages\/infra\n\s+run: node \.\/node_modules\/\.bin\/tsx startup-check\.ts\n/,
+      /^- name: Worker startup time\n\s+working-directory: packages\/infra\n\s+run: node \.\/node_modules\/\.bin\/tsx startup-check\.ts\n/,
     );
   });
 

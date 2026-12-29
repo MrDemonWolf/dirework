@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 const repoRoot = new URL("../../..", import.meta.url).pathname;
 
 /**
- * next and the OpenNext adapter move together (AGENTS.md → CI/CD): the adapter
+ * next and the OpenNext adapter move together (docs/agents/ci-cd.md): the adapter
  * supports only the Next releases its `next` peer range names, and the one time
  * the pair drifted (Next 16.4 under OpenNext 1.20.9) every production request
  * threw. Bun only warns on an unmet peer, and Dependabot or a lockfile refresh

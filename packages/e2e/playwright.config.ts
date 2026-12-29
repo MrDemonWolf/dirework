@@ -33,7 +33,11 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: /90-mobile/ },
+    {
+      name: "chromium",
+      use: { ...devices["Desktop Chrome"] },
+      testIgnore: [/90-mobile/, /-docs-/],
+    },
     // A phone-sized run of the mobile spec only: 412×839 viewport, touch, mobile Chrome UA.
     { name: "mobile", use: { ...devices["Pixel 7"] }, testMatch: /90-mobile/ },
   ],

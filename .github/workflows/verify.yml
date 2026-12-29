@@ -30,7 +30,8 @@ permissions:
   contents: read
 
 jobs:
-  verify:
+  # Everything that needs no production build.
+  checks:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -68,20 +69,88 @@ jobs:
         run: bun run test:coverage
       - name: Local database recovery drill
         run: bun run recovery:check
+
+  # The docs static export, its browser specs, and the Pages upload.
+  docs:
+    if: ${{ inputs.run-build || inputs.upload-docs }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SKIP_ENV_VALIDATION: "true"
+      NEXT_PUBLIC_SERVER_URL: "http://localhost:3000"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.3.14
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - run: bun install --frozen-lockfile
       - uses: actions/configure-pages@1f0c5cde4bc74cd7e1254d0cb4de8d49e9068c7d # v4
         if: ${{ inputs.upload-docs }}
         id: pages
-      - name: Production build
-        if: ${{ inputs.run-build || inputs.upload-docs }}
+      - name: Build the docs export
         env:
           NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
-        run: bun run build --filter='!web'
+        run: bun run build --filter=fumadocs
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ inputs.run-build && inputs.run-e2e }}
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+      - name: Install Playwright browser
+        if: ${{ inputs.run-build && inputs.run-e2e && steps.playwright-cache.outputs.cache-hit != 'true' }}
+        run: bun run e2e:install
+      - name: Install Playwright system dependencies
+        if: ${{ inputs.run-build && inputs.run-e2e && steps.playwright-cache.outputs.cache-hit == 'true' }}
+        run: bun run e2e:install-deps
+      - name: Docs browser tests
+        if: ${{ inputs.run-build && inputs.run-e2e }}
+        run: bun run e2e:docs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ failure() && inputs.run-build && inputs.run-e2e }}
+        with:
+          name: playwright-report-docs
+          path: |
+            packages/e2e/playwright-report
+            packages/e2e/test-results
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        if: ${{ inputs.upload-docs }}
+        with:
+          path: apps/fumadocs/out
+
+  # Both Worker bundles: size, startup and runtime checks, then the browser suite.
+  workers:
+    if: ${{ inputs.run-build || inputs.upload-docs }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SKIP_ENV_VALIDATION: "true"
+      NEXT_PUBLIC_SERVER_URL: "http://localhost:3000"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.3.14
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - run: bun install --frozen-lockfile
+      - name: Production build (api)
+        run: bun run build --filter=server
       # The web app is built exactly as the deploy builds it (OpenNext + wasm
       # fix + cache population) instead of a plain `next build`, so a failure in
       # that pipeline stops here — not mid-deploy, after D1 migrations and the
       # new api worker are already live. OpenNext runs `next build` itself.
       - name: Production Worker build (web)
-        if: ${{ inputs.run-build || inputs.upload-docs }}
         working-directory: apps/web
         run: bun run build:worker
       # Cloudflare refuses a Worker over 64 MiB uncompressed (every plan; the
@@ -91,7 +160,6 @@ jobs:
       # build step just wrote, web from a wrangler dry run over the OpenNext
       # output (packages/infra/bundle-budget.ts).
       - name: Worker bundle budget
-        if: ${{ inputs.run-build || inputs.upload-docs }}
         working-directory: packages/infra
         run: node ./node_modules/.bin/tsx bundle-budget.ts
       # The Deploy to Cloudflare button's path (packages/infra/workers-builds-deploy.ts)
@@ -99,7 +167,6 @@ jobs:
       # and both Workers must bundle through wrangler the way a Workers Builds deploy
       # uploads them. No account, network or secret; nothing is uploaded.
       - name: Deploy to Cloudflare button dry run
-        if: ${{ inputs.run-build || inputs.upload-docs }}
         working-directory: packages/infra
         env:
           DIREWORK_DEPLOY_DRY_RUN: "1"
@@ -110,7 +177,6 @@ jobs:
       # summed, each route held to its budget (packages/infra/client-budget.ts).
       # A missing stats file fails the step. The table lands in the job summary.
       - name: Client JS budget
-        if: ${{ inputs.run-build || inputs.upload-docs }}
         working-directory: packages/infra
         run: node ./node_modules/.bin/tsx client-budget.ts
       # Cloudflare also refuses a Worker whose global scope takes over 1 s of
@@ -119,14 +185,12 @@ jobs:
       # above 500 ms so a slow runner can't fail it
       # (packages/infra/startup-check.ts).
       - name: Worker startup time
-        if: ${{ inputs.run-build || inputs.upload-docs }}
         working-directory: packages/infra
         run: node ./node_modules/.bin/tsx startup-check.ts
       # A worker can build cleanly and still throw on every request at runtime
       # (Next 16.4 under OpenNext 1.20.9 did, in production). Boot the built
       # bundle in local workerd and request routes that need no api worker.
       - name: Web Worker runtime smoke check
-        if: ${{ inputs.run-build || inputs.upload-docs }}
         working-directory: apps/web
         run: bun run smoke:worker
       # Browser end-to-end tests (packages/e2e): the api worker from source and the
@@ -161,7 +225,16 @@ jobs:
             packages/e2e/test-results
           retention-days: 7
           if-no-files-found: ignore
-      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
-        if: ${{ inputs.upload-docs }}
-        with:
-          path: apps/fumadocs/out
+
+  # The one check branch protection requires ("ci / verify"): red unless every job above
+  # passed. always() because a skipped required check counts as a pass.
+  verify:
+    needs: [checks, docs, workers]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every job to have passed
+        env:
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: test "$FAILED" = "false"
